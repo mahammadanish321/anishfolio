@@ -819,6 +819,20 @@ body {
   margin-top: 40px;
 }
 
+.project-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.project-name {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
 .project-num {
   display: block;
   font-family: Georgia, "Times New Roman", serif;
