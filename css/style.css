@@ -175,7 +175,6 @@ body {
 
 /* While the chat is open, the teaser and roadmap step aside */
 .sidebar.is-chatting .name-teaser,
-.sidebar.is-chatting .roadmap,
 .sidebar.is-chatting .name-hint {
   display: none;
 }
@@ -456,7 +455,7 @@ body {
     border: 0;
     border-radius: 0;               /* flush to top, bottom and left */
     overflow: hidden;
-    animation: panel-slide-out 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: panel-slide-out 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .sidebar.is-chatting .identity {
@@ -517,10 +516,70 @@ body {
     transition-delay: 0.4s;        /* appear once the drawer has finished opening */
   }
 
+  /* The roadmap stays: it moves out beside the drawer, at the page's left edge */
+  .sidebar.is-chatting .roadmap {
+    position: fixed;
+    top: 50%;
+    left: calc(var(--chat-width) + 32px);
+    z-index: 6;
+    transform: translateY(-50%);
+    animation: roadmap-in 0.35s 0.3s ease both;
+  }
+
+  /* Minimal version: dots on the track only; the name appears on hover */
+  .sidebar.is-chatting .roadmap li + li {
+    margin-top: 22px;
+  }
+
+  .sidebar.is-chatting .roadmap-link {
+    padding-left: 11px;
+    min-height: 16px;
+  }
+
+  .sidebar.is-chatting .roadmap-num {
+    display: none;
+  }
+
+  .sidebar.is-chatting .roadmap-label {
+    position: absolute;
+    left: 24px;
+    top: 50%;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-4px, -50%);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    pointer-events: none;
+  }
+
+  .sidebar.is-chatting .roadmap-link:hover .roadmap-label,
+  .sidebar.is-chatting .roadmap-link:focus-visible .roadmap-label {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  .layout.chat-open .content {
+    padding-left: 88px;
+  }
+
+  .content {
+    transition: padding-left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   /* Content inside the panel shouldn't slide separately */
   .chat-panel {
     animation: none;
   }
+}
+
+@keyframes roadmap-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes panel-slide-out {
@@ -740,7 +799,8 @@ body.chat-open-mobile {
 
   .typing span,
   .chat-panel,
-  .sidebar.is-chatting {
+  .sidebar.is-chatting,
+  .sidebar.is-chatting .roadmap {
     animation: none;
   }
 
