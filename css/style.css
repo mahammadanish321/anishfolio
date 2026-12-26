@@ -832,6 +832,9 @@ body {
 
 /* --- Device mockups ---------------------------------------------------- */
 .devices {
+  justify-self: end;
+  width: 100%;
+  max-width: 440px;               /* mockups kept compact */
   position: relative;
   padding: 0 0 6% 0;
 }
@@ -893,7 +896,7 @@ body {
 .terminal {
   justify-self: end;
   width: 100%;
-  max-width: 520px;
+  max-width: 440px;
   background: #1c1b19;
   border-radius: 14px;
   box-shadow: 0 12px 30px rgba(28, 27, 25, 0.18);
@@ -1037,7 +1040,7 @@ body {
 .ai-card {
   justify-self: end;
   width: 100%;
-  max-width: 460px;
+  max-width: 400px;
   padding: 24px;
   background: var(--surface);
   border: 1px solid var(--border);
