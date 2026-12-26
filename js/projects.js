@@ -1,5 +1,7 @@
 // Projects: each project picks a category, and the category decides how it is shown.
 //   web      → laptop + phone with screenshots (desktopImage / mobileImage)
+//   mobile   → phone only (mobileImage)
+//   desktop  → laptop only (desktopImage)
 //   backend  → terminal card with a code / API sample (code)
 //   ai       → input → prediction card with confidence bars (ai)
 // For now the list lives here; later the admin panel will provide it.
@@ -17,6 +19,22 @@
         'in context, and stores my projects and details in MongoDB.',
       desktopImage: '',   // e.g. 'assets/projects/chatbot-desktop.webp'
       mobileImage: '',    // e.g. 'assets/projects/chatbot-mobile.webp'
+    },
+    {
+      category: 'mobile',
+      title: 'Expense Tracker App',
+      description:
+        'A mobile-first app for logging daily spending in a couple of taps. It groups expenses ' +
+        'by category, shows a monthly summary, and works offline so nothing is lost on a bad connection.',
+      mobileImage: '',
+    },
+    {
+      category: 'desktop',
+      title: 'Admin Dashboard',
+      description:
+        'A desktop dashboard for managing content, users and analytics in one place, with ' +
+        'sortable tables, filters and charts. Built for wide screens where people do focused work.',
+      desktopImage: '',
     },
     {
       category: 'backend',
@@ -77,6 +95,41 @@
     return chat;
   }
 
+  // Placeholder app list (phone) and dashboard (laptop)
+  function mockList() {
+    const box = el('div', 'mock-list');
+    box.appendChild(el('span', 'mock-total', '₹12,480'));
+    ['Food', 'Travel', 'Bills', 'Shopping'].forEach((t) => box.appendChild(el('span', 'mock-row', t)));
+    return box;
+  }
+
+  function mockDashboard() {
+    const box = el('div', 'mock-dash');
+    const side = el('div', 'mock-side');
+    const main = el('div', 'mock-main');
+    const cards = el('div', 'mock-cards');
+    cards.append(el('span'), el('span'), el('span'));
+    const chart = el('div', 'mock-chart');
+    [40, 65, 50, 80, 60, 90, 72].forEach((h) => {
+      const b = el('span');
+      b.style.height = h + '%';
+      chart.appendChild(b);
+    });
+    main.append(cards, chart);
+    box.append(side, main);
+    return box;
+  }
+
+  // Terminal colours: escape the code first, then wrap known parts in spans.
+  function highlight(code) {
+    const esc = code.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    return esc
+      .replace(/^(\$)/gm, '<span class="t-prompt">$1</span>')
+      .replace(/^(\d{3} [A-Za-z ]+)$/gm, '<span class="t-ok">$1</span>')
+      .replace(/^(\s*)(&quot;[^&]*?&quot;)(:\s*)(&quot;[^&]*?&quot;)?/gm, (m, sp, key, colon, val) =>
+        sp + '<span class="t-key">' + key + '</span>' + colon + (val ? '<span class="t-str">' + val + '</span>' : ''));
+  }
+
   function screen(className, image, alt, fallback) {
     const box = el('div', className);
     if (image) {
@@ -112,8 +165,27 @@
       const term = el('div', 'terminal');
       const bar = el('div', 'terminal-bar');
       bar.append(el('span'), el('span'), el('span'));
-      term.append(bar, el('pre', 'terminal-body', p.code || ''));
+      const body = el('pre', 'terminal-body');
+      body.innerHTML = highlight(p.code || '');
+      term.append(bar, body);
       return term;
+    },
+
+    mobile(p) {
+      const wrap = el('div', 'devices devices--phone');
+      const phone = el('div', 'phone');
+      phone.appendChild(screen('phone-screen', p.mobileImage, p.title + ' on mobile', mockList()));
+      wrap.appendChild(phone);
+      return wrap;
+    },
+
+    desktop(p) {
+      const wrap = el('div', 'devices devices--laptop');
+      const laptop = el('div', 'laptop');
+      laptop.appendChild(screen('laptop-screen', p.desktopImage, p.title + ' on desktop', mockDashboard()));
+      laptop.appendChild(el('div', 'laptop-base'));
+      wrap.appendChild(laptop);
+      return wrap;
     },
 
     ai(p) {
