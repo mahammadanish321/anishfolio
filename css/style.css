@@ -807,7 +807,12 @@ body {
 /* Statement sits under the heading, left of the photo */
 .intro .statement {
   margin-top: 32px;
-  max-width: min(520px, 46cqi);
+  font-size: clamp(1.5rem, 3.6vw, 2.9rem);
+  max-width: min(760px, 70cqi);   /* runs on under the photo */
+}
+
+.intro-portrait {
+  z-index: 2;                      /* photo sits on top of the text */
 }
 
 /* Large cut-out portrait resting on the bottom edge, to the right */
@@ -1030,6 +1035,7 @@ body {
 
   .intro .statement {
     margin-top: 20px;
+    font-size: 1.45rem;
     max-width: none;
   }
 
