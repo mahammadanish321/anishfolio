@@ -791,6 +791,7 @@ body {
 .intro {
   position: relative;
   min-height: calc(100vh - 48px);   /* bottom of the photo meets the bottom of the screen */
+  overflow-x: clip;                 /* never causes sideways scrolling */
 }
 
 .intro-text {
@@ -801,7 +802,7 @@ body {
 /* Large cut-out portrait resting on the bottom edge, to the right */
 .intro-portrait {
   position: absolute;
-  right: -32px;
+  right: -112px;
   bottom: 0;
   margin: 0;
   pointer-events: none;
