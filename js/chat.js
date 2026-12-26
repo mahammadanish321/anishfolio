@@ -143,6 +143,7 @@
   });
 
   closeBtn.addEventListener('click', closeChat);
+  document.getElementById('chatBack').addEventListener('click', closeChat);
   fab.addEventListener('click', openChat);
 
   document.addEventListener('keydown', (e) => {

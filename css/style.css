@@ -657,6 +657,15 @@ body {
   to { transform: none; }
 }
 
+@keyframes page-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+.chat-back {
+  display: none;
+}
+
 @keyframes drawer-in {
   from { transform: translateX(100%); }
   to { transform: none; }
@@ -1411,20 +1420,39 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* On phones the chat opens as a rounded card that fills most of the screen */
+  /* On phones the chat opens as a full page with a back button */
   .chat-panel {
-    animation: none;
     position: fixed;
-    top: max(10px, env(safe-area-inset-top));
-    right: 10px;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    left: 10px;
+    inset: 0;
     z-index: 100;
     margin: 0;
-    border: 1px solid var(--border);
-    border-radius: 24px;
+    border: 0;
+    border-radius: 0;
     background: var(--bg);
-    box-shadow: 0 0 0 100vmax rgba(28, 27, 25, 0.25);   /* dims the page behind */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: page-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .chat-header {
+    justify-content: flex-start;
+  }
+
+  .chat-back {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-left: -8px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .chat-close {
+    display: none;
   }
 
   .chat-header {
