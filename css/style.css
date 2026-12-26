@@ -441,6 +441,50 @@ body {
   cursor: default;
 }
 
+/* --------------------------------------------------------------------------
+   Desktop: the whole left column becomes the chat (split view, no card)
+   -------------------------------------------------------------------------- */
+@media (min-width: 861px) {
+  .sidebar {
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+    border-right: 1px solid transparent;
+  }
+
+  .sidebar.is-chatting {
+    padding: 48px 0 0;
+    gap: 28px;
+    background: var(--surface);
+    border-right-color: var(--border);
+  }
+
+  .sidebar.is-chatting .identity {
+    padding: 0 40px;
+  }
+
+  .chat-panel {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .chat-header {
+    padding: 0 40px 16px;
+  }
+
+  .chat-messages {
+    padding: 24px 40px;
+  }
+
+  .chat-suggestions {
+    padding: 0 40px 16px;
+  }
+
+  .chat-form {
+    padding: 16px 40px 32px;
+  }
+}
+
 @keyframes chat-in {
   from { opacity: 0; transform: translateX(-12px); }
   to { opacity: 1; transform: none; }
