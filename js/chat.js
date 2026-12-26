@@ -30,7 +30,7 @@
   let teaserTimer = null;
 
   function runTeaser() {
-    if (layout.classList.contains('chat-open')) return;
+    if (!teaser || !teaserText || layout.classList.contains('chat-open')) return;
     if (reduceMotion.matches) {
       teaser.classList.remove('is-typing');
       teaserText.textContent = lines[0];
@@ -114,7 +114,7 @@
     clearTimeout(teaserTimer);
     layout.classList.add('chat-open');
     panel.hidden = false;
-    toggle.setAttribute('aria-expanded', 'true');
+    if (toggle) toggle.setAttribute('aria-expanded', 'true');
     if (mobile.matches) document.body.classList.add('chat-open-mobile');
 
     fitToKeyboard();
@@ -133,19 +133,32 @@
     layout.classList.remove('chat-open');
     panel.hidden = true;
     fitToKeyboard();
-    toggle.setAttribute('aria-expanded', 'false');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('chat-open-mobile');
     (document.activeElement === document.body || panel.contains(document.activeElement)) && fab.focus();
     runTeaser();
   }
 
-  toggle.addEventListener('click', () => {
-    if (layout.classList.contains('chat-open')) closeChat();
-    else openChat();
-  });
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      if (layout.classList.contains('chat-open')) closeChat();
+      else openChat();
+    });
+  }
 
   closeBtn.addEventListener('click', closeChat);
   document.getElementById('chatBack').addEventListener('click', closeChat);
+
+  // Keep scrolling inside the chat panel completely separate from the main page.
+  panel.addEventListener('wheel', (e) => {
+    if (!messages.contains(e.target)) {
+      e.preventDefault();
+      return;
+    }
+    const atTop = messages.scrollTop <= 0 && e.deltaY < 0;
+    const atBottom = messages.scrollTop + messages.clientHeight >= messages.scrollHeight - 1 && e.deltaY > 0;
+    if (atTop || atBottom) e.preventDefault();
+  }, { passive: false });
   fab.addEventListener('click', openChat);
 
   document.addEventListener('keydown', (e) => {

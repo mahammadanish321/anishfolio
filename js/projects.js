@@ -9,6 +9,15 @@
   const list = document.getElementById('projectList');
   if (!list) return;
 
+  // Placeholder categories for the projects page; later editable from the admin panel.
+  const PROJECT_CATEGORIES = [
+    { id: 'web', label: 'Web Apps' },
+    { id: 'mobile', label: 'Mobile Apps' },
+    { id: 'desktop', label: 'Desktop Apps' },
+    { id: 'backend', label: 'Backend & APIs' },
+    { id: 'ai', label: 'AI & ML' },
+  ];
+
   const PROJECTS = [
     {
       category: 'web',
@@ -19,6 +28,61 @@
         'in context, and stores my projects and details in MongoDB.',
       desktopImage: '',   // e.g. 'assets/projects/chatbot-desktop.webp'
       mobileImage: '',    // e.g. 'assets/projects/chatbot-mobile.webp'
+      docs: {
+        status: 'Live',
+        role: 'Full-Stack',
+        stack: ['HTML / CSS', 'Vanilla JS', 'Node.js', 'Express', 'MongoDB'],
+        prerequisites: ['Node.js 18+', 'MongoDB (local or Atlas)', 'Gemini API Key'],
+        repoUrl: 'https://github.com/mahammadanish/protfolio',
+        liveUrl: 'index.html',
+        overview: [
+          'Answers visitor questions about skills, projects, and availability in a conversational tone.',
+          'Maintains multi-turn conversation context through the Express backend API.',
+          'Stores portfolio profile, services, and project entries in MongoDB for dynamic updates.',
+          'Responsive drawer UI on desktop and full-screen sheet on mobile.',
+        ],
+        sections: [
+          {
+            heading: '1. Clone the repository',
+            text: 'Clone the project and move into the repository folder:',
+            code: 'git clone https://github.com/mahammadanish/protfolio.git\ncd protfolio',
+          },
+          {
+            heading: '2. Install backend dependencies',
+            text: 'Install the Node.js and Express server packages inside the backend directory:',
+            code: 'cd backend\nnpm install',
+          },
+          {
+            heading: '3. Configure environment variables',
+            text: 'Create a .env file in backend/ with your database URI and API key:',
+            code: 'PORT=5000\nMONGODB_URI=mongodb://localhost:27017/portfolio\nGEMINI_API_KEY=your_api_key_here',
+          },
+          {
+            heading: '4. Start the server & frontend',
+            text: 'Run the backend API server and serve the frontend directory locally:',
+            code: '# Start backend (from /backend)\nnpm start\n\n# Serve frontend (from /frontend)\nnpx serve -l 5510',
+          },
+          {
+            heading: '5. Project Structure',
+            text: 'Overview of the main frontend and backend files in the repository:',
+            code: 'protfolio/\n├── frontend/\n│   ├── index.html\n│   ├── projects.html\n│   ├── css/style.css\n│   └── js/\n│       ├── main.js\n│       ├── chat.js\n│       ├── services.js\n│       └── projects.js\n└── backend/\n    ├── index.js\n    └── src/\n        ├── controllers/\n        ├── models/\n        └── routes/',
+          },
+          {
+            heading: '6. Chat API Endpoint',
+            text: 'Send a user message and conversation history to receive a contextual reply:',
+            code: 'POST /api/chat\nContent-Type: application/json\n\n{\n  "message": "What projects have you built?",\n  "history": []\n}',
+          },
+          {
+            heading: '7. Production Deployment',
+            text: 'Deploy the backend as a Node web service (e.g. Render) and host the static frontend on any CDN or static host. Update window.API_BASE in index.html to point to your live backend URL.',
+            code: '# Build / health check\ncurl https://your-backend-url.onrender.com/api/health',
+          },
+          {
+            heading: '8. Notes & Troubleshooting',
+            text: 'Make sure MongoDB is running locally before starting the backend, and verify CORS allows your frontend origin when testing across different ports.',
+          },
+        ],
+      },
     },
     {
       category: 'mobile',
@@ -215,18 +279,308 @@
     },
   };
 
+  function bindSubToggle(li) {
+    const link = li.querySelector(':scope > .roadmap-link');
+    const subWrap = li.querySelector(':scope > .roadmap-sub-wrap');
+    if (!link || !subWrap) return;
+
+    link.setAttribute('aria-expanded', 'false');
+    if (!link.querySelector('.roadmap-chevron')) {
+      link.insertAdjacentHTML(
+        'beforeend',
+        '<svg class="roadmap-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+          '<path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>'
+      );
+    }
+
+    link.addEventListener('click', () => {
+      const willExpand = !li.classList.contains('is-expanded');
+      li.classList.toggle('is-expanded', willExpand);
+      li.classList.toggle('is-collapsed', !willExpand);
+      link.setAttribute('aria-expanded', String(willExpand));
+      if (!willExpand) link.blur();
+    });
+
+    li.addEventListener('mouseleave', () => {
+      li.classList.remove('is-collapsed');
+    });
+  }
+
   // ---------- render ----------
+  const isSinglePage = Boolean(document.querySelector('.projects-single-view'));
+  const projectsLi = document.querySelector('.roadmap-link[href="#projects"]')?.closest('li');
+  const subWrap = projectsLi ? el('div', 'roadmap-sub-wrap') : null;
+  const subList = projectsLi ? el('ul', 'roadmap-sub') : null;
+  if (subList) subList.setAttribute('aria-label', 'Projects list');
+
+  function buildDocs(docs) {
+    const wrap = el('div', 'project-docs');
+
+    if (docs.stack?.length || docs.repoUrl || docs.liveUrl || docs.status || docs.role) {
+      const meta = el('div', 'doc-meta');
+      const left = el('div', 'doc-meta-left');
+      if (docs.status || docs.role) {
+        const infoLine = el('p', 'doc-facts');
+        infoLine.textContent = [docs.status, docs.role].filter(Boolean).join(' · ');
+        left.appendChild(infoLine);
+      }
+      if (docs.stack?.length) {
+        const tags = el('div', 'doc-tags');
+        docs.stack.forEach((t) => tags.appendChild(el('span', 'doc-tag', t)));
+        left.appendChild(tags);
+      }
+      meta.appendChild(left);
+      if (docs.repoUrl || docs.liveUrl) {
+        const links = el('div', 'doc-links');
+        if (docs.repoUrl) {
+          const a = el('a', 'doc-link', 'Repository ↗');
+          a.href = docs.repoUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          links.appendChild(a);
+        }
+        if (docs.liveUrl) {
+          const a = el('a', 'doc-link', 'Live Demo ↗');
+          a.href = docs.liveUrl;
+          links.appendChild(a);
+        }
+        meta.appendChild(links);
+      }
+      wrap.appendChild(meta);
+    }
+
+    if (docs.prerequisites?.length) {
+      const block = el('section', 'doc-block');
+      block.appendChild(el('h4', 'doc-heading', 'Prerequisites'));
+      const line = el('p', 'doc-step-text', docs.prerequisites.join(' · '));
+      block.appendChild(line);
+      wrap.appendChild(block);
+    }
+
+    if (docs.overview?.length) {
+      const block = el('section', 'doc-block');
+      block.appendChild(el('h4', 'doc-heading', 'Key Features'));
+      const ul = el('ul', 'doc-list');
+      docs.overview.forEach((item) => ul.appendChild(el('li', null, item)));
+      block.appendChild(ul);
+      wrap.appendChild(block);
+    }
+
+    if (docs.sections?.length) {
+      const block = el('section', 'doc-block');
+      block.appendChild(el('h4', 'doc-heading', 'Installation & Setup'));
+      docs.sections.forEach((sec) => {
+        const step = el('div', 'doc-step');
+        if (sec.heading) step.appendChild(el('h5', 'doc-step-title', sec.heading));
+        if (sec.text) step.appendChild(el('p', 'doc-step-text', sec.text));
+        if (sec.code) {
+          const box = el('div', 'doc-code-box');
+          const copyBtn = el('button', 'doc-copy', 'Copy');
+          copyBtn.type = 'button';
+          copyBtn.addEventListener('click', () => {
+            navigator.clipboard?.writeText(sec.code).then(() => {
+              copyBtn.textContent = 'Copied';
+              setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+            });
+          });
+          const pre = el('pre', 'doc-code');
+          pre.textContent = sec.code;
+          box.append(copyBtn, pre);
+          step.appendChild(box);
+        }
+        block.appendChild(step);
+      });
+      wrap.appendChild(block);
+    }
+
+    return wrap;
+  }
+
   PROJECTS.forEach((p, i) => {
     const article = el('article', 'project project--' + p.category);
+    article.id = 'project-' + (i + 1);
     const info = el('div', 'project-info');
     const head = el('header', 'project-head');
-    const num = el('span', 'project-num', roman(i + 1) + '.');
-    num.setAttribute('aria-hidden', 'true');
-    head.append(num, el('h3', 'project-name', p.title));
-    info.append(head, el('p', 'project-desc', p.description));
+    if (!isSinglePage) {
+      const num = el('span', 'project-num', roman(i + 1) + '.');
+      num.setAttribute('aria-hidden', 'true');
+      head.append(num);
+    }
+    head.append(el('h3', 'project-name', p.title));
+    const desc = el(
+      'p',
+      'project-desc',
+      isSinglePage ? p.description : p.description.replace(/\.$/, '') + '... '
+    );
+    if (!isSinglePage) {
+      const more = el('a', 'project-more');
+      more.href = 'projects.html#' + article.id;
+      more.append(el('span', 'project-more-text', 'See full details'));
+      more.insertAdjacentHTML(
+        'beforeend',
+        '<svg class="project-more-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+          '<path d="M4.5 11.5L11.5 4.5M6 4.5h5.5V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>'
+      );
+      desc.append(more);
+    }
+    info.append(head, desc);
     const visual = (visuals[p.category] || visuals.web)(p);
     visual.setAttribute('aria-hidden', 'true');
     article.append(info, visual);
+    if (isSinglePage) {
+      if (p.docs) article.appendChild(buildDocs(p.docs));
+      const pager = el('nav', 'doc-pager');
+      pager.setAttribute('aria-label', 'Project navigation');
+      const prev = PROJECTS[i - 1];
+      const next = PROJECTS[i + 1];
+      if (prev) {
+        const a = el('a', 'doc-pager-link', '← ' + prev.title);
+        a.href = '#project-' + i;
+        pager.appendChild(a);
+      } else {
+        pager.appendChild(el('span'));
+      }
+      if (next) {
+        const a = el('a', 'doc-pager-link', next.title + ' →');
+        a.href = '#project-' + (i + 2);
+        pager.appendChild(a);
+      }
+      article.appendChild(pager);
+    }
     list.appendChild(article);
+
+    if (subList) {
+      const subItem = document.createElement('li');
+      const subLink = el('a', 'roadmap-sub-link');
+      subLink.href = '#' + article.id;
+      subLink.append(
+        el('span', 'roadmap-sub-num', roman(i + 1) + '.'),
+        el('span', 'roadmap-sub-title', p.title)
+      );
+      subItem.appendChild(subLink);
+      subList.appendChild(subItem);
+    }
   });
+
+  if (projectsLi && subWrap && subList) {
+    subWrap.appendChild(subList);
+    projectsLi.appendChild(subWrap);
+    bindSubToggle(projectsLi);
+  }
+
+  // On projects.html, populate the left-side category roadmap with hover-to-expand projects.
+  const categoryList = document.querySelector('#categoryRoadmap > ol');
+  if (categoryList) {
+    const catLinks = [];
+
+    PROJECT_CATEGORIES.forEach((cat, idx) => {
+      const matches = PROJECTS
+        .map((p, i) => ({ project: p, id: 'project-' + (i + 1), index: i }))
+        .filter((item) => item.project.category === cat.id);
+
+      const li = document.createElement('li');
+      const link = el('a', 'roadmap-link' + (idx === 0 ? ' is-active' : ''));
+      link.href = matches.length ? '#' + matches[0].id : '#projectList';
+      link.dataset.category = cat.id;
+      link.append(el('span', 'roadmap-label', cat.label));
+      li.appendChild(link);
+      catLinks.push(link);
+
+      if (matches.length) {
+        const wrap = el('div', 'roadmap-sub-wrap');
+        const sub = el('ul', 'roadmap-sub');
+        sub.setAttribute('aria-label', cat.label + ' projects');
+        matches.forEach((item) => {
+          const subLi = document.createElement('li');
+          const subA = el('a', 'roadmap-sub-link');
+          subA.href = '#' + item.id;
+          subA.append(el('span', 'roadmap-sub-title', item.project.title));
+          subLi.appendChild(subA);
+          sub.appendChild(subLi);
+        });
+        wrap.appendChild(sub);
+        li.appendChild(wrap);
+        bindSubToggle(li);
+      }
+
+      categoryList.appendChild(li);
+    });
+
+    // Single-project full-page view: show one project at a time, starting with the first.
+    const articles = Array.from(list.querySelectorAll('.project'));
+    const subLinks = Array.from(categoryList.querySelectorAll('.roadmap-sub-link'));
+
+    function showProject(id) {
+      const target = articles.find((a) => a.id === id) || articles[0];
+      if (!target) return;
+
+      articles.forEach((a) => a.classList.toggle('is-active', a === target));
+      subLinks.forEach((s) => {
+        const active = s.getAttribute('href') === '#' + target.id;
+        s.classList.toggle('is-active', active);
+      });
+
+      const activeCat = PROJECT_CATEGORIES.find((c) => target.classList.contains('project--' + c.id));
+      if (activeCat) {
+        catLinks.forEach((l) => {
+          const isCurrent = l.dataset.category === activeCat.id;
+          const parentLi = l.closest('li');
+          l.classList.toggle('is-active', isCurrent);
+          if (isCurrent) {
+            l.setAttribute('aria-current', 'true');
+            if (parentLi && parentLi.querySelector(':scope > .roadmap-sub-wrap')) {
+              parentLi.classList.add('is-expanded');
+              parentLi.classList.remove('is-collapsed');
+              l.setAttribute('aria-expanded', 'true');
+            }
+          } else {
+            l.removeAttribute('aria-current');
+            if (parentLi && parentLi.querySelector(':scope > .roadmap-sub-wrap')) {
+              parentLi.classList.remove('is-expanded');
+              l.setAttribute('aria-expanded', 'false');
+            }
+          }
+        });
+      }
+    }
+
+    categoryList.addEventListener('click', (e) => {
+      const link = e.target.closest('.roadmap-link, .roadmap-sub-link');
+      if (!link) return;
+      const href = link.getAttribute('href') || '';
+      if (!href.startsWith('#project-')) return;
+      e.preventDefault();
+      if (link.classList.contains('roadmap-link') && link.classList.contains('is-active')) {
+        return;
+      }
+      const targetId = href.slice(1);
+      showProject(targetId);
+      history.replaceState(null, '', '#' + targetId);
+    });
+
+    list.addEventListener('click', (e) => {
+      const link = e.target.closest('.doc-pager-link');
+      if (!link) return;
+      const href = link.getAttribute('href') || '';
+      if (!href.startsWith('#project-')) return;
+      e.preventDefault();
+      const targetId = href.slice(1);
+      showProject(targetId);
+      history.replaceState(null, '', '#' + targetId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    window.addEventListener('hashchange', () => {
+      if (location.hash.startsWith('#project-')) {
+        showProject(location.hash.slice(1));
+      }
+    });
+
+    const initialId = location.hash.startsWith('#project-')
+      ? location.hash.slice(1)
+      : (articles[0] ? articles[0].id : '');
+    if (initialId) showProject(initialId);
+  }
 })();
