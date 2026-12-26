@@ -4,9 +4,10 @@
   const el = document.getElementById('servicesText');
   if (!el) return;
 
+  // Intro text: a short self-introduction. [word](x) = underlined.
   const DEFAULT_TEXT =
-    'We are [rethinking](box-blue) web development to be more reliable and always you-first. ' +
-    'Our goal is to continually raise the bar and [challenge](box-orange) how things could [work for you.](box-green)';
+    "Hi, I'm Anish — a [full-stack developer](u) who builds " +
+    '[fast, reliable](u) web apps that people [enjoy using.](u)';
 
   function escapeHtml(str) {
     return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +37,6 @@
 
   // Show the default right away so the section is never empty, then refresh from the backend.
   el.innerHTML = render(DEFAULT_TEXT);
-  load();
 
   // Reveal with the blur-in animation when the section scrolls into view.
   const section = el.closest('.reveal-on-scroll');
