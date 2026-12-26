@@ -454,8 +454,7 @@ body {
     gap: 24px;
     background: var(--surface);
     border: 0;
-    border-radius: 0 28px 28px 0;   /* flush to top, bottom and left; rounded on the right */
-    box-shadow: 1px 0 0 var(--border), 8px 0 32px rgba(28, 27, 25, 0.07);
+    border-radius: 0;               /* flush to top, bottom and left */
     overflow: hidden;
     animation: panel-slide-out 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -485,6 +484,37 @@ body {
 
   .chat-form {
     padding: 16px 40px 28px;
+  }
+
+  /* The page side gets the rounded corners where it meets the drawer:
+     two small pieces pinned to the viewport at the drawer's right edge */
+  .layout::before,
+  .layout::after {
+    content: "";
+    position: fixed;
+    left: var(--chat-width);
+    width: 28px;
+    height: 28px;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .layout::before {
+    top: 0;
+    background: radial-gradient(circle at 100% 100%, transparent 27.5px, var(--surface) 28px);
+  }
+
+  .layout::after {
+    bottom: 0;
+    background: radial-gradient(circle at 100% 0, transparent 27.5px, var(--surface) 28px);
+  }
+
+  .layout.chat-open::before,
+  .layout.chat-open::after {
+    opacity: 1;
+    transition-delay: 0.4s;        /* appear once the drawer has finished opening */
   }
 
   /* Content inside the panel shouldn't slide separately */
