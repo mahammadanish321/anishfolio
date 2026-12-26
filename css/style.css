@@ -469,8 +469,13 @@ body {
     background: transparent;
   }
 
+  /* Desktop: no header row — clicking the name (or Esc) closes the chat */
   .chat-header {
-    padding: 0 40px 16px;
+    display: none;
+  }
+
+  .chat-messages {
+    border-top: 1px solid var(--border);
   }
 
   .chat-messages {
