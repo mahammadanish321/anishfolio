@@ -514,6 +514,7 @@ body {
 
 .chat-form {
   display: flex;
+  align-items: flex-end;    /* send button stays at the bottom as the box grows */
   gap: 8px;
   padding: 12px;
   border-top: 1px solid var(--border);
@@ -522,14 +523,19 @@ body {
 .chat-input {
   flex: 1;
   min-width: 0;
-  height: 42px;
-  padding: 0 14px;
+  min-height: 42px;
+  max-height: 132px;        /* grows up to ~5 lines, then scrolls */
+  padding: 10px 16px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 21px;
   background: var(--bg);
   color: var(--text);
   font: inherit;
   font-size: 16px;          /* 16px stops iOS from zooming in on focus */
+  line-height: 1.35;
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .chat-input:focus {

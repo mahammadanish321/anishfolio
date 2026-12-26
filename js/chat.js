@@ -117,6 +117,7 @@
     toggle.setAttribute('aria-expanded', 'true');
     if (mobile.matches) document.body.classList.add('chat-open-mobile');
 
+    fitToKeyboard();
     if (!greeted) {
       greeted = true;
       const typing = addTyping();
@@ -131,6 +132,7 @@
   function closeChat() {
     layout.classList.remove('chat-open');
     panel.hidden = true;
+    fitToKeyboard();
     toggle.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('chat-open-mobile');
     (document.activeElement === document.body || panel.contains(document.activeElement)) && fab.focus();
@@ -150,12 +152,46 @@
     if (e.key === 'Escape' && layout.classList.contains('chat-open')) closeChat();
   });
 
+  // Type bar grows with the message (like WhatsApp), up to ~5 lines.
+  function autosize() {
+    input.style.height = 'auto';
+    input.style.height = input.scrollHeight + 2 + 'px';
+  }
+  input.addEventListener('input', autosize);
+
+  // Desktop: Enter sends, Shift+Enter new line. Phones: Enter is a new line, the button sends.
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !mobile.matches && !e.isComposing) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = input.value;
     input.value = '';
+    autosize();
     ask(q);
+    if (mobile.matches) input.focus();   // keep the keyboard up, like a messenger
   });
+
+  // Phones: keep the chat page exactly above the on-screen keyboard.
+  const vv = window.visualViewport;
+  function fitToKeyboard() {
+    if (!vv || !mobile.matches || panel.hidden) {
+      panel.style.height = '';
+      panel.style.top = '';
+      return;
+    }
+    panel.style.top = vv.offsetTop + 'px';
+    panel.style.height = vv.height + 'px';
+    messages.scrollTop = messages.scrollHeight;
+  }
+  if (vv) {
+    vv.addEventListener('resize', fitToKeyboard);
+    vv.addEventListener('scroll', fitToKeyboard);
+  }
 
   suggestions.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
