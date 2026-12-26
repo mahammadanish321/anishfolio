@@ -812,6 +812,22 @@ body {
   max-width: 760px;
 }
 
+/* ==========================================================================
+   Projects: one block per project, numbered with Roman numerals
+   ========================================================================== */
+.project {
+  margin-top: 40px;
+}
+
+.project-num {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(3.5rem, 8vw, 6rem);
+  font-weight: 400;
+  line-height: 1;
+  color: var(--text);
+}
+
 /* Invisible float shaped like the body in the photo, so the text wraps
    around it line by line (like text around a picture in a book).
    Its size and position match the photo exactly. */
