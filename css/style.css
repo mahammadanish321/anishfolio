@@ -838,9 +838,10 @@ body {
 
 .project-desc {
   margin: 12px 0 0;
-  max-width: 620px;
-  font-size: 1.0625rem;
-  line-height: 1.65;
+  max-width: 660px;
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.6;
   color: var(--text-muted);
 }
 
