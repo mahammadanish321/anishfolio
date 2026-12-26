@@ -679,6 +679,16 @@ body {
   }
 }
 
+@keyframes arch-in {
+  from { transform: translateX(-50%) scaleY(0.6); transform-origin: bottom; opacity: 0; }
+  to { transform: translateX(-50%); opacity: 1; }
+}
+
+@keyframes portrait-rise {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
 @keyframes roadmap-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -966,18 +976,38 @@ body {
     min-height: calc(100svh - 140px);
   }
 
+  /* Phone: the photo stands in front of a big arch, head popping out over the top */
   .intro-portrait {
     position: relative;
     right: auto;
-    margin: 24px -16px 0;
+    display: flex;
+    justify-content: center;
+    margin: 32px -16px 0;
+    overflow: hidden;            /* keeps the oversized photo inside the screen */
+  }
+
+  .intro-portrait::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 86%;
+    height: 82%;
+    transform: translateX(-50%);
+    background: #ddd0b6;         /* warm sand, a clear step darker than the page */
+    border-radius: 999px 999px 0 0;
+    animation: arch-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .intro-portrait img {
-    width: 100%;
+    position: relative;
+    width: 108%;
+    max-width: none;
     height: auto;
-    max-height: 60svh;
+    max-height: 64svh;
     object-fit: contain;
     object-position: bottom center;
+    animation: portrait-rise 1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
@@ -992,6 +1022,8 @@ body.chat-open-mobile {
   }
 
   .typing span,
+  .intro-portrait::before,
+  .intro-portrait img,
   .sidebar.is-chatting .avatar,
   .sidebar.is-chatting .site-name,
   .sidebar.is-chatting .online-status,
