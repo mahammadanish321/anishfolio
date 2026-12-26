@@ -127,6 +127,36 @@
             </div>
           </div>
         </article>
+
+        <article class="project">
+          <div class="project-info">
+            <header class="project-head">
+              <span class="project-num" aria-hidden="true">II.</span>
+              <h3 class="project-name">Task Manager API</h3>
+            </header>
+            <p class="project-desc">
+              A REST API for managing tasks and teams, with sign-up and login, role-based access
+              and pagination. Built with Node.js, Express and MongoDB, secured with JWT, and
+              documented so other developers can plug into it quickly.
+            </p>
+          </div>
+
+          <!-- Backend projects: a terminal showing a real-looking request and response -->
+          <div class="terminal" aria-hidden="true">
+            <div class="terminal-bar"><span></span><span></span><span></span></div>
+<pre class="terminal-body"><span class="t-prompt">$</span> curl -X POST /api/tasks \
+    -H "Authorization: Bearer &lt;token&gt;" \
+    -d '{"title": "Ship v2", "priority": "high"}'
+
+<span class="t-ok">201 Created</span>
+{
+  <span class="t-key">"id"</span>: <span class="t-str">"66f1c2a9e4"</span>,
+  <span class="t-key">"title"</span>: <span class="t-str">"Ship v2"</span>,
+  <span class="t-key">"priority"</span>: <span class="t-str">"high"</span>,
+  <span class="t-key">"status"</span>: <span class="t-str">"todo"</span>
+}</pre>
+          </div>
+        </article>
       </section>
 
       <section id="achievements" class="section">

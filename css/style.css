@@ -819,6 +819,10 @@ body {
   margin-top: 40px;
 }
 
+.project + .project {
+  margin-top: 96px;
+}
+
 .project {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
@@ -884,6 +888,47 @@ body {
   border-radius: 16px;
   overflow: hidden;
 }
+
+/* --- Terminal (for backend projects without screenshots) --------------- */
+.terminal {
+  justify-self: end;
+  width: 100%;
+  max-width: 520px;
+  background: #1c1b19;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(28, 27, 25, 0.18);
+  overflow: hidden;
+}
+
+.terminal-bar {
+  display: flex;
+  gap: 6px;
+  padding: 12px 14px;
+  background: #2a2926;
+}
+
+.terminal-bar span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #5a5750;
+}
+
+.terminal-body {
+  margin: 0;
+  padding: 18px 20px 22px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: clamp(0.68rem, 1vw, 0.82rem);
+  line-height: 1.6;
+  color: #e9e4d8;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.t-prompt { color: #a8a296; }
+.t-ok { color: #8fc98f; }
+.t-key { color: #e3c891; }
+.t-str { color: #a9c7e6; }
 
 /* Tiny chat drawn on the screens */
 .mock-chat {
@@ -1228,6 +1273,11 @@ body {
   .project {
     grid-template-columns: 1fr;
     gap: 32px;
+  }
+
+  .terminal-body {
+    padding: 14px 14px 18px;
+    font-size: 0.64rem;
   }
 
   .intro .statement {
