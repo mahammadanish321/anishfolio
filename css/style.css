@@ -836,6 +836,14 @@ body {
   line-height: inherit;
 }
 
+.project-desc {
+  margin: 12px 0 0;
+  max-width: 620px;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
 .project-num {
   display: block;
   font-family: Georgia, "Times New Roman", serif;
