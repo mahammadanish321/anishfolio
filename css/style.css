@@ -818,7 +818,7 @@ body {
   display: block;
   /* As tall as the screen allows, but shrinks when the column is narrow
      (e.g. chat open) so both hands always stay on screen */
-  height: min(74vh, 700px, calc((100cqi + 40px) * 0.85 / 1.2855));
+  height: min(74vh, 700px, calc((100cqi + 40px) * 0.85 / 1.4627));
   width: auto;
   max-width: none;
   animation: portrait-rise 1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
