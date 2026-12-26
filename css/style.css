@@ -258,6 +258,75 @@ body {
   transform: translateY(-50%) scale(1.15);
 }
 
+/* Profile picture + "Online": shown only while the chat is open */
+.identity .avatar,
+.identity .online-status {
+  display: none;
+}
+
+.avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.online-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #3f7d52;
+}
+
+.sidebar.is-chatting .identity {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+}
+
+.sidebar.is-chatting .identity .avatar {
+  display: block;
+  grid-row: span 2;
+  width: 52px;
+  height: 52px;
+  animation: avatar-in 0.4s 0.15s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* The name slides over to make room for the picture */
+.sidebar.is-chatting .site-name {
+  animation: name-shift 0.4s 0.15s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sidebar.is-chatting .identity .online-status {
+  display: flex;
+  animation: fade-in 0.3s 0.35s ease backwards;
+}
+
+@keyframes avatar-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes name-shift {
+  from { transform: translateX(-66px); }
+  to { transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.chat-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 /* ==========================================================================
    Chat panel (opens in place of the roadmap)
    ========================================================================== */
@@ -803,6 +872,9 @@ body.chat-open-mobile {
   }
 
   .typing span,
+  .sidebar.is-chatting .avatar,
+  .sidebar.is-chatting .site-name,
+  .sidebar.is-chatting .online-status,
   .chat-panel,
   .sidebar.is-chatting,
   .sidebar.is-chatting .roadmap {

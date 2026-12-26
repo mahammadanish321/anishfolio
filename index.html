@@ -18,10 +18,12 @@
   <div class="layout">
     <aside class="sidebar" id="sidebar">
       <div class="identity">
+        <img class="avatar" src="assets/avatar.jpg" alt="" width="52" height="52">
         <button type="button" class="site-name" id="chatToggle" aria-expanded="false" aria-controls="chatPanel">
           Mahammad Anish
           <span class="name-hint" aria-hidden="true">Chat with me →</span>
         </button>
+        <p class="online-status"><span class="status-dot"></span>Online</p>
         <p class="name-teaser" id="nameTeaser" aria-hidden="true">
           <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
           <span class="teaser-text" id="teaserText"></span>
@@ -40,8 +42,12 @@
 
       <section class="chat-panel" id="chatPanel" aria-label="Chat with Mahammad Anish" hidden>
         <header class="chat-header">
-          <div>
-            <p class="chat-title">Mahammad Anish</p>
+          <div class="chat-who">
+            <img class="avatar" src="assets/avatar.jpg" alt="" width="40" height="40">
+            <div>
+              <p class="chat-title">Mahammad Anish</p>
+              <p class="online-status"><span class="status-dot"></span>Online</p>
+            </div>
           </div>
           <button type="button" class="chat-close" id="chatClose" aria-label="Close chat">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
