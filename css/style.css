@@ -820,7 +820,7 @@ body {
 }
 
 .project-head {
-  --project-size: clamp(2.25rem, 5vw, 3.5rem);   /* numeral and name share one size */
+  --project-size: clamp(1.6rem, 3.2vw, 2.4rem);   /* numeral and name share one size */
   display: flex;
   align-items: baseline;
   gap: 0.3em;
