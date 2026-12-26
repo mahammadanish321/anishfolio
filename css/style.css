@@ -812,15 +812,6 @@ body {
   max-width: 760px;
 }
 
-.intro-more {
-  margin: 24px 0 0;
-  max-width: 560px;
-  font-size: max(0.95rem, calc(1.125rem * var(--fit, 1)));
-  line-height: 1.6;
-  color: var(--text-muted);
-  transition-delay: 0.12s;          /* fades in just after the big sentence */
-}
-
 /* Invisible float shaped like the body in the photo, so the text wraps
    around it line by line (like text around a picture in a book).
    Its size and position match the photo exactly. */
@@ -1094,11 +1085,6 @@ body {
 
   .intro-wrap {
     display: none;
-  }
-
-  .intro-more {
-    font-size: 1rem;
-    margin-top: 16px;
   }
 
   .intro .statement {

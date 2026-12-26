@@ -6,8 +6,10 @@
 
   // Intro text: a short self-introduction. [word](x) = underlined.
   const DEFAULT_TEXT =
-    "Hi, I'm Anish — a [full-stack developer](u) who builds " +
-    '[fast, reliable](u) web apps that people [enjoy using.](u)';
+    "Hi, I'm Anish — a [full-stack developer](u) and Computer Science student " +
+    'who builds [fast, reliable](u) web apps that people [enjoy using.](u) ' +
+    'I work across the whole stack, from clean interfaces to the APIs and databases behind them, ' +
+    "mostly with JavaScript, Node.js and MongoDB. Right now I'm [open to work.](u)";
 
   function escapeHtml(str) {
     return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,12 +56,22 @@
       const photo = intro.querySelector('.intro-portrait img');
       // Text must end above the shoulders, where the body gets wide and lines get squeezed.
       const tooLong = () => {
-        const p = photo.getBoundingClientRect();
+        // Photo sits on the intro's bottom edge (measured without its rise-in animation).
+        const ph = photo.offsetHeight;
+        const photoTop = intro.getBoundingClientRect().bottom - ph;
         return intro.offsetHeight > limit ||
-          text.getBoundingClientRect().bottom > p.top + p.height * 0.56;
+          text.getBoundingClientRect().bottom > photoTop + ph * 0.56;
       };
-      while (tooLong() && f > 0.5) {
-        f = Math.round((f - 0.04) * 100) / 100;
+      // Largest size that fits: little text → big, lots of text → smaller.
+      let lo = 0.35, hi = 1;
+      intro.style.setProperty('--fit', hi);
+      if (tooLong()) {
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) / 2;
+          intro.style.setProperty('--fit', mid);
+          if (tooLong()) hi = mid; else lo = mid;
+        }
+        f = Math.floor(lo * 100) / 100;
         intro.style.setProperty('--fit', f);
       }
     }
