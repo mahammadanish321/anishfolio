@@ -728,8 +728,8 @@ body {
 }
 
 .section {
-  min-height: 100vh;
   padding-top: 8px;
+  padding-bottom: 120px;          /* next section starts right after this one */
   scroll-margin-top: 48px;
 }
 
@@ -794,7 +794,6 @@ body {
    ========================================================================== */
 .intro {
   position: relative;
-  min-height: calc(100vh - 48px);   /* bottom of the photo meets the bottom of the screen */
   overflow-x: clip;                 /* never causes sideways scrolling */
   container-type: inline-size;      /* lets the photo size itself to this column */
 }
@@ -1434,7 +1433,7 @@ body {
   }
 
   .section {
-    min-height: 70vh;
+    padding-bottom: 72px;
     scroll-margin-top: 136px;
   }
 
@@ -1443,7 +1442,6 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: calc(100svh - 140px);
   }
 
   /* Phone: the photo stands in front of a big arch, head popping out over the top */
