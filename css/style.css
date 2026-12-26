@@ -808,7 +808,7 @@ body {
 .intro .statement {
   margin-top: 32px;
   /* --fit is lowered by JS when the text wouldn't fit in one screen */
-  font-size: calc(clamp(1.5rem, 3.6vw, 2.9rem) * var(--fit, 1));
+  font-size: calc(clamp(1.4rem, 3vw, 2.4rem) * var(--fit, 1));
   max-width: 760px;
 }
 
