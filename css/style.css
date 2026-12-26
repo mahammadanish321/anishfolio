@@ -765,6 +765,35 @@ body {
 }
 
 /* ==========================================================================
+   Intro: text on the left, cut-out portrait on the right, resting on the bottom edge
+   ========================================================================== */
+.intro {
+  position: relative;
+  min-height: calc(100vh - 48px);   /* bottom of the photo meets the bottom of the screen */
+}
+
+.intro-text {
+  position: relative;
+  z-index: 1;
+}
+
+/* Large cut-out portrait resting on the bottom edge, to the right */
+.intro-portrait {
+  position: absolute;
+  right: -32px;
+  bottom: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.intro-portrait img {
+  display: block;
+  height: min(74vh, 700px);
+  width: auto;
+  max-width: none;
+}
+
+/* ==========================================================================
    Small screens: the roadmap becomes a horizontal strip at the top
    ========================================================================== */
 @media (max-width: 860px) {
@@ -927,6 +956,28 @@ body {
   .section {
     min-height: 70vh;
     scroll-margin-top: 136px;
+  }
+
+  /* Phones: text on top, photo full width underneath, still resting on the bottom edge */
+  .intro {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100svh - 140px);
+  }
+
+  .intro-portrait {
+    position: relative;
+    right: auto;
+    margin: 24px -16px 0;
+  }
+
+  .intro-portrait img {
+    width: 100%;
+    height: auto;
+    max-height: 60svh;
+    object-fit: contain;
+    object-position: bottom center;
   }
 }
 
