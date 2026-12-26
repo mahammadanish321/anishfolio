@@ -816,6 +816,34 @@ body {
   animation: portrait-rise 1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Big name behind the photo (in front of the arch); the head overlaps it */
+.intro-portrait {
+  container-type: inline-size;
+  width: calc(min(74vh, 700px) * 1.2855);   /* = photo width (1414:1100), needed for size containment */
+}
+
+.portrait-name {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 30cqi;
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #2c5f5d;
+  user-select: none;
+  animation: name-in 1s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes name-in {
+  from { opacity: 0; letter-spacing: 0.04em; }
+  to { opacity: 1; letter-spacing: -0.06em; }
+}
+
 /* Sand arch behind the photo; the head pops out over its top */
 .intro-portrait::before {
   content: "";
@@ -1009,6 +1037,7 @@ body {
     right: auto;
     display: flex;
     justify-content: center;
+    width: auto;
     margin: 32px -16px 0;
     overflow: hidden;            /* keeps the oversized photo inside the screen */
   }
@@ -1041,6 +1070,7 @@ body.chat-open-mobile {
   }
 
   .typing span,
+  .portrait-name,
   .intro-portrait::before,
   .intro-portrait img,
   .sidebar.is-chatting .avatar,
