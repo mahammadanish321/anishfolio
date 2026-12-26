@@ -56,6 +56,7 @@
       const photo = intro.querySelector('.intro-portrait img');
       // Text must end above the shoulders, where the body gets wide and lines get squeezed.
       const tooLong = () => {
+        if (!photo) return intro.offsetHeight > limit;
         // Photo sits on the intro's bottom edge (measured without its rise-in animation).
         const ph = photo.offsetHeight;
         const photoTop = intro.getBoundingClientRect().bottom - ph;
