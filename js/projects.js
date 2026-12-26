@@ -206,7 +206,12 @@
         bars.appendChild(row);
       });
       card.appendChild(bars);
-      return card;
+      // Shown on a tablet
+      const tablet = el('div', 'tablet');
+      const screenBox = el('div', 'tablet-screen');
+      screenBox.appendChild(card);
+      tablet.appendChild(screenBox);
+      return tablet;
     },
   };
 

@@ -1037,15 +1037,29 @@ body {
 }
 
 /* --- AI / ML card: input → prediction ---------------------------------- */
-.ai-card {
+.tablet {
   justify-self: end;
   width: 100%;
-  max-width: 400px;
-  padding: 24px;
+  max-width: 420px;
+  padding: 12px;
+  background: #1c1b19;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(28, 27, 25, 0.18);
+}
+
+.tablet-screen {
+  aspect-ratio: 4 / 3;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 12px 30px rgba(28, 27, 25, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.ai-card {
+  width: 100%;
+  padding: 8% 9%;
+  font-size: clamp(0.8rem, 1vw, 0.95rem);
 }
 
 .ai-label {
@@ -1058,11 +1072,11 @@ body {
 }
 
 .ai-input {
-  margin: 0 0 22px;
-  padding: 12px 14px;
+  margin: 0 0 1.2em;
+  padding: 0.7em 0.9em;
   background: var(--bg);
   border-radius: 10px;
-  font-size: 0.95rem;
+  font-size: 1em;
   line-height: 1.5;
 }
 
@@ -1076,7 +1090,7 @@ body {
   grid-template-columns: 76px 1fr 40px;
   align-items: center;
   gap: 10px;
-  font-size: 0.85rem;
+  font-size: 0.9em;
   color: var(--text-muted);
 }
 
