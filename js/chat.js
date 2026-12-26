@@ -3,6 +3,7 @@
   const sidebar = document.getElementById('sidebar');
   const layout = document.querySelector('.layout');
   const toggle = document.getElementById('chatToggle');
+  const fab = document.getElementById('chatFab');
   const panel = document.getElementById('chatPanel');
   const closeBtn = document.getElementById('chatClose');
   const messages = document.getElementById('chatMessages');
@@ -29,7 +30,7 @@
   let teaserTimer = null;
 
   function runTeaser() {
-    if (sidebar.classList.contains('is-chatting')) return;
+    if (layout.classList.contains('chat-open')) return;
     if (reduceMotion.matches) {
       teaser.classList.remove('is-typing');
       teaserText.textContent = lines[0];
@@ -111,7 +112,6 @@
   /* ---------- Open / close ---------- */
   function openChat() {
     clearTimeout(teaserTimer);
-    sidebar.classList.add('is-chatting');
     layout.classList.add('chat-open');
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
@@ -129,24 +129,24 @@
   }
 
   function closeChat() {
-    sidebar.classList.remove('is-chatting');
     layout.classList.remove('chat-open');
     panel.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('chat-open-mobile');
-    toggle.focus();
+    (document.activeElement === document.body || panel.contains(document.activeElement)) && fab.focus();
     runTeaser();
   }
 
   toggle.addEventListener('click', () => {
-    if (sidebar.classList.contains('is-chatting')) closeChat();
+    if (layout.classList.contains('chat-open')) closeChat();
     else openChat();
   });
 
   closeBtn.addEventListener('click', closeChat);
+  fab.addEventListener('click', openChat);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && sidebar.classList.contains('is-chatting')) closeChat();
+    if (e.key === 'Escape' && layout.classList.contains('chat-open')) closeChat();
   });
 
   form.addEventListener('submit', (e) => {
@@ -163,7 +163,7 @@
 
   // Rotating a phone to landscape (or resizing) shouldn't leave the page locked.
   mobile.addEventListener('change', () => {
-    const open = sidebar.classList.contains('is-chatting');
+    const open = layout.classList.contains('chat-open');
     document.body.classList.toggle('chat-open-mobile', open && mobile.matches);
   });
 
