@@ -811,9 +811,10 @@ body {
   max-width: min(760px, 70cqi);   /* runs on under the photo */
 }
 
-.intro-portrait {
-  z-index: 2;                      /* photo sits on top of the text */
-}
+/* Layers: arch (back) → text (middle) → photo (top).
+   The figure has no z-index, so the arch and photo stack with the text. */
+.intro-portrait::before { z-index: 0; }
+.intro-portrait img { z-index: 2; }
 
 /* Large cut-out portrait resting on the bottom edge, to the right */
 .intro-portrait {
