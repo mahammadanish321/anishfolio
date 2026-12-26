@@ -807,8 +807,18 @@ body {
 /* Statement sits under the heading, left of the photo */
 .intro .statement {
   margin-top: 32px;
-  font-size: clamp(1.5rem, 3.6vw, 2.9rem);
+  /* --fit is lowered by JS when the text wouldn't fit in one screen */
+  font-size: calc(clamp(1.5rem, 3.6vw, 2.9rem) * var(--fit, 1));
   max-width: 760px;
+}
+
+.intro-more {
+  margin: 24px 0 0;
+  max-width: 560px;
+  font-size: max(0.95rem, calc(1.125rem * var(--fit, 1)));
+  line-height: 1.6;
+  color: var(--text-muted);
+  transition-delay: 0.12s;          /* fades in just after the big sentence */
 }
 
 /* Invisible float shaped like the body in the photo, so the text wraps
@@ -1084,6 +1094,11 @@ body {
 
   .intro-wrap {
     display: none;
+  }
+
+  .intro-more {
+    font-size: 1rem;
+    margin-top: 16px;
   }
 
   .intro .statement {

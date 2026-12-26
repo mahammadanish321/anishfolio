@@ -38,6 +38,45 @@
   // Show the default right away so the section is never empty, then refresh from the backend.
   el.innerHTML = render(DEFAULT_TEXT);
 
+  // Auto-fit (desktop): if the intro text would push the section past one screen,
+  // shrink it step by step until everything fits beside the photo.
+  const intro = document.getElementById('home');
+  const desktop = window.matchMedia('(min-width: 861px)');
+  let fitting = false;
+  function fit() {
+    if (!intro || fitting) return;
+    fitting = true;
+    let f = 1;
+    intro.style.setProperty('--fit', f);
+    if (desktop.matches) {
+      const limit = window.innerHeight - 48 + 1;   // the intro's one-screen height
+      const text = intro.querySelector('.intro-text');
+      const photo = intro.querySelector('.intro-portrait img');
+      // Text must end above the shoulders, where the body gets wide and lines get squeezed.
+      const tooLong = () => {
+        const p = photo.getBoundingClientRect();
+        return intro.offsetHeight > limit ||
+          text.getBoundingClientRect().bottom > p.top + p.height * 0.56;
+      };
+      while (tooLong() && f > 0.5) {
+        f = Math.round((f - 0.04) * 100) / 100;
+        intro.style.setProperty('--fit', f);
+      }
+    }
+    fitting = false;
+  }
+  fit();
+  if (document.fonts) document.fonts.ready.then(fit);
+  window.addEventListener('resize', fit);
+  // Chat opening/closing changes the column width.
+  if ('ResizeObserver' in window) {
+    let lastW = 0;
+    new ResizeObserver((entries) => {
+      const w = Math.round(entries[0].contentRect.width);
+      if (w !== lastW) { lastW = w; fit(); }
+    }).observe(intro);
+  }
+
   // Reveal with the blur-in animation when the section scrolls into view.
   const section = el.closest('.reveal-on-scroll');
   if ('IntersectionObserver' in window) {
