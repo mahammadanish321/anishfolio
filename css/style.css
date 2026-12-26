@@ -723,7 +723,7 @@ body {
 }
 
 /* Keep text at a comfortable reading width; the intro photo can use the full width */
-.section > :not(.intro-portrait):not(.intro-wrap) {
+.section > :not(.intro-portrait):not(.intro-wrap):not(.project) {
   max-width: 820px;
 }
 
