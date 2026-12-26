@@ -32,6 +32,17 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Hide scrollbars (page and chat) — scrolling still works with wheel, touch and keys */
+html,
+.chat-messages {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+.chat-messages::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   min-height: 100vh;
   background: var(--bg);
