@@ -804,6 +804,12 @@ body {
   z-index: 1;
 }
 
+/* Statement sits under the heading, left of the photo */
+.intro .statement {
+  margin-top: 32px;
+  max-width: min(520px, 46cqi);
+}
+
 /* Large cut-out portrait resting on the bottom edge, to the right */
 .intro-portrait {
   position: absolute;
@@ -1020,6 +1026,11 @@ body {
     width: auto;
     margin: 32px -16px 0;
     overflow: hidden;            /* keeps the oversized photo inside the screen */
+  }
+
+  .intro .statement {
+    margin-top: 20px;
+    max-width: none;
   }
 
   .intro-portrait::before {
