@@ -797,10 +797,26 @@ body {
 }
 
 .intro-portrait img {
+  position: relative;
   display: block;
   height: min(74vh, 700px);
   width: auto;
   max-width: none;
+  animation: portrait-rise 1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sand arch behind the photo; the head pops out over its top */
+.intro-portrait::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 66%;
+  height: 80%;
+  transform: translateX(-50%);
+  background: #ddd0b6;
+  border-radius: 999px 999px 0 0;
+  animation: arch-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ==========================================================================
@@ -987,17 +1003,10 @@ body {
   }
 
   .intro-portrait::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 0;
     width: 86%;
     height: 82%;
-    transform: translateX(-50%);
-    background: #ddd0b6;         /* warm sand, a clear step darker than the page */
-    border-radius: 999px 999px 0 0;
-    animation: arch-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+
 
   .intro-portrait img {
     position: relative;
@@ -1007,7 +1016,6 @@ body {
     max-height: 64svh;
     object-fit: contain;
     object-position: bottom center;
-    animation: portrait-rise 1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
