@@ -447,14 +447,15 @@ body {
 @media (min-width: 861px) {
   /* The whole column becomes one rounded panel that slides out from the left */
   .sidebar.is-chatting {
-    top: 12px;
-    height: calc(100vh - 24px);
-    margin: 12px 0 12px 12px;
-    padding: 36px 0 0;
+    top: 0;
+    height: 100vh;
+    margin: 0;
+    padding: 48px 0 0;
     gap: 24px;
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 24px;
+    border: 0;
+    border-radius: 0 28px 28px 0;   /* flush to top, bottom and left; rounded on the right */
+    box-shadow: 1px 0 0 var(--border), 8px 0 32px rgba(28, 27, 25, 0.07);
     overflow: hidden;
     animation: panel-slide-out 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
@@ -493,8 +494,8 @@ body {
 }
 
 @keyframes panel-slide-out {
-  from { transform: translateX(-24px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+  from { transform: translateX(-100%); }
+  to { transform: none; }
 }
 
 @keyframes chat-in {
