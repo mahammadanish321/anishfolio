@@ -445,16 +445,18 @@ body {
    Desktop: the whole left column becomes the chat (split view, no card)
    -------------------------------------------------------------------------- */
 @media (min-width: 861px) {
-  .sidebar {
-    transition: background-color 0.3s ease, border-color 0.3s ease;
-    border-right: 1px solid transparent;
-  }
-
+  /* The whole column becomes one rounded panel that slides out from the left */
   .sidebar.is-chatting {
-    padding: 48px 0 0;
-    gap: 28px;
+    top: 12px;
+    height: calc(100vh - 24px);
+    margin: 12px 0 12px 12px;
+    padding: 36px 0 0;
+    gap: 24px;
     background: var(--surface);
-    border-right-color: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    overflow: hidden;
+    animation: panel-slide-out 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .sidebar.is-chatting .identity {
@@ -481,8 +483,18 @@ body {
   }
 
   .chat-form {
-    padding: 16px 40px 32px;
+    padding: 16px 40px 28px;
   }
+
+  /* Content inside the panel shouldn't slide separately */
+  .chat-panel {
+    animation: none;
+  }
+}
+
+@keyframes panel-slide-out {
+  from { transform: translateX(-24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 @keyframes chat-in {
@@ -696,7 +708,8 @@ body.chat-open-mobile {
   }
 
   .typing span,
-  .chat-panel {
+  .chat-panel,
+  .sidebar.is-chatting {
     animation: none;
   }
 
