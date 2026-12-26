@@ -819,6 +819,102 @@ body {
   margin-top: 40px;
 }
 
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 48px;
+  align-items: center;
+}
+
+/* --- Device mockups ---------------------------------------------------- */
+.devices {
+  position: relative;
+  padding: 0 0 6% 0;
+}
+
+.laptop {
+  width: 88%;
+}
+
+.laptop-screen {
+  aspect-ratio: 16 / 10;
+  border: 10px solid #1c1b19;
+  border-bottom-width: 14px;
+  border-radius: 14px 14px 0 0;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.laptop-base {
+  position: relative;
+  width: 112%;
+  margin-left: -6%;
+  height: 12px;
+  background: #d6cfc0;
+  border-radius: 0 0 10px 10px;
+}
+
+.laptop-base::before {           /* notch for opening the lid */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 16%;
+  height: 5px;
+  transform: translateX(-50%);
+  background: #c2baa9;
+  border-radius: 0 0 6px 6px;
+}
+
+.phone {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26%;
+  aspect-ratio: 9 / 19;
+  padding: 6px;
+  background: #1c1b19;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(28, 27, 25, 0.18);
+}
+
+.phone-screen {
+  height: 100%;
+  background: var(--surface);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* Tiny chat drawn on the screens */
+.mock-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10%;
+  font-size: clamp(0.5rem, 0.9vw, 0.75rem);
+  line-height: 1.35;
+}
+
+.phone .mock-chat {
+  padding: 22% 8% 8%;
+  font-size: clamp(0.45rem, 0.7vw, 0.6rem);
+}
+
+.mock-bubble {
+  align-self: flex-start;
+  max-width: 80%;
+  padding: 0.5em 0.8em;
+  border-radius: 1em;
+  background: #efe9dc;
+  color: var(--text);
+}
+
+.mock-me {
+  align-self: flex-end;
+  background: var(--text);
+  color: #fff;
+}
+
 .project-head {
   --project-size: clamp(1.6rem, 3.2vw, 2.4rem);   /* numeral and name share one size */
   display: flex;
@@ -1127,6 +1223,11 @@ body {
 
   .intro-wrap {
     display: none;
+  }
+
+  .project {
+    grid-template-columns: 1fr;
+    gap: 32px;
   }
 
   .intro .statement {
