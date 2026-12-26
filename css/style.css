@@ -418,6 +418,34 @@ body {
   overflow-wrap: anywhere;
 }
 
+.msg-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 85%;
+}
+
+.msg-wrap.is-bot {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.msg-wrap.is-user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.msg-wrap .msg {
+  max-width: 100%;
+}
+
+.msg-time {
+  padding: 0 4px;
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
 .msg-bot {
   align-self: flex-start;
   background: var(--bg);

@@ -45,13 +45,26 @@
   }
 
   /* ---------- Messages ---------- */
+  const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
   function addMessage(text, who) {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap ' + (who === 'user' ? 'is-user' : 'is-bot');
+
     const el = document.createElement('div');
     el.className = 'msg ' + (who === 'user' ? 'msg-user' : 'msg-bot');
     el.textContent = text;          // plain text only, never HTML
-    messages.appendChild(el);
+
+    const now = new Date();
+    const time = document.createElement('time');
+    time.className = 'msg-time';
+    time.dateTime = now.toISOString();
+    time.textContent = timeFormat.format(now);
+
+    wrap.append(el, time);
+    messages.appendChild(wrap);
     messages.scrollTop = messages.scrollHeight;
-    return el;
+    return wrap;
   }
 
   function addTyping() {
