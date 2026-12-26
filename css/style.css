@@ -10,6 +10,7 @@
   --border: #e3dccd;
 
   --sidebar-width: 320px;
+  --chat-width: min(480px, 42vw);
 }
 
 /* ==========================================================================
@@ -47,6 +48,13 @@ body {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
+  transition: grid-template-columns 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Desktop: clicking the name widens the sidebar into a chat column
+   and pushes the page content to the right. No pop-up. */
+.layout.chat-open {
+  grid-template-columns: var(--chat-width) minmax(0, 1fr);
 }
 
 .sidebar {
@@ -59,14 +67,117 @@ body {
   gap: 64px;
 }
 
+/* ==========================================================================
+   Identity: the name is the chat button
+   ========================================================================== */
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .site-name {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text);
-  text-decoration: none;
+  font: inherit;
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.2;
   white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+}
+
+.site-name:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+/* "Chat with me" slides in under the name on hover (desktop) */
+.name-hint {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+
+.name-teaser {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: opacity 0.2s ease;
+}
+
+@media (hover: hover) {
+  .site-name:hover .name-hint {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .site-name:hover ~ .name-teaser {
+    opacity: 0;
+  }
+}
+
+.teaser-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Three bouncing dots, like a messaging app */
+.typing {
+  display: none;
+  gap: 3px;
+}
+
+.name-teaser.is-typing .typing {
+  display: inline-flex;
+}
+
+.typing span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: typing-bounce 1s infinite ease-in-out;
+}
+
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+
+/* While the chat is open, the teaser and roadmap step aside */
+.sidebar.is-chatting .name-teaser,
+.sidebar.is-chatting .roadmap,
+.sidebar.is-chatting .name-hint {
+  display: none;
 }
 
 /* ==========================================================================
@@ -146,6 +257,193 @@ body {
   background: var(--text);
   border-color: var(--text);
   transform: translateY(-50%) scale(1.15);
+}
+
+/* ==========================================================================
+   Chat panel (opens in place of the roadmap)
+   ========================================================================== */
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin-top: -24px;
+  border-radius: 24px;
+  animation: chat-in 0.35s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.chat-panel[hidden] {
+  display: none;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-title {
+  display: none;            /* the big name above already says who this is */
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.chat-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3f9b5b;
+  flex-shrink: 0;
+}
+
+.chat-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.chat-close:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 9px 13px;
+  border-radius: 16px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.msg-bot {
+  align-self: flex-start;
+  background: var(--bg);
+  border-bottom-left-radius: 4px;
+}
+
+.msg-user {
+  align-self: flex-end;
+  background: var(--text);
+  color: var(--bg);
+  border-bottom-right-radius: 4px;
+}
+
+.msg-typing {
+  display: inline-flex;
+  padding: 13px 14px;
+}
+
+.msg-typing .typing {
+  display: inline-flex;
+}
+
+.chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 16px 12px;
+}
+
+.chat-suggestions[hidden] {
+  display: none;
+}
+
+.chip {
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--text-faint);
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;          /* 16px stops iOS from zooming in on focus */
+}
+
+.chat-input:focus {
+  outline: none;
+  border-color: var(--text-faint);
+}
+
+.chat-send {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  cursor: pointer;
+}
+
+.chat-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@keyframes chat-in {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* ==========================================================================
@@ -287,14 +585,78 @@ body {
     padding: 32px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left));
   }
 
+  .identity {
+    gap: 2px;
+  }
+
+  .name-hint {
+    display: none;
+  }
+
+  .name-teaser {
+    font-size: 0.8rem;
+  }
+
+  .layout.chat-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On phones the chat opens as a rounded card that fills most of the screen */
+  .chat-panel {
+    animation: none;
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    z-index: 100;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: var(--bg);
+    box-shadow: 0 0 0 100vmax rgba(28, 27, 25, 0.25);   /* dims the page behind */
+  }
+
+  .chat-header {
+    padding: 14px 16px;
+    background: var(--bg);
+  }
+
+  .chat-title {
+    display: block;
+  }
+
+  .msg-bot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .chip {
+    background: var(--bg);
+  }
+
   .section {
     min-height: 70vh;
-    scroll-margin-top: 112px;
+    scroll-margin-top: 136px;
   }
+}
+
+/* Lock page scroll behind the full-screen chat on phones */
+body.chat-open-mobile {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .typing span,
+  .chat-panel {
+    animation: none;
+  }
+
+  .layout {
+    transition: none;
   }
 }

@@ -16,8 +16,17 @@
 </head>
 <body>
   <div class="layout">
-    <aside class="sidebar">
-      <a href="#home" class="site-name">Mahammad Anish</a>
+    <aside class="sidebar" id="sidebar">
+      <div class="identity">
+        <button type="button" class="site-name" id="chatToggle" aria-expanded="false" aria-controls="chatPanel">
+          Mahammad Anish
+          <span class="name-hint" aria-hidden="true">Chat with me →</span>
+        </button>
+        <p class="name-teaser" id="nameTeaser" aria-hidden="true">
+          <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="teaser-text" id="teaserText"></span>
+        </p>
+      </div>
 
       <nav class="roadmap" aria-label="Sections">
         <ol>
@@ -28,6 +37,33 @@
           <li><a href="#contact" class="roadmap-link"><span class="roadmap-num">05</span><span class="roadmap-label">Contact</span></a></li>
         </ol>
       </nav>
+
+      <section class="chat-panel" id="chatPanel" aria-label="Chat with Mahammad Anish" hidden>
+        <header class="chat-header">
+          <div>
+            <p class="chat-title">Mahammad Anish</p>
+            <p class="chat-status"><span class="status-dot"></span>AI version of me</p>
+          </div>
+          <button type="button" class="chat-close" id="chatClose" aria-label="Close chat">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </header>
+
+        <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
+
+        <div class="chat-suggestions" id="chatSuggestions">
+          <button type="button" class="chip">What do you build?</button>
+          <button type="button" class="chip">Show me your projects</button>
+          <button type="button" class="chip">Are you open to work?</button>
+        </div>
+
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <input type="text" id="chatInput" class="chat-input" placeholder="Ask me anything" aria-label="Your message" maxlength="500">
+          <button type="submit" class="chat-send" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+      </section>
     </aside>
 
     <main class="content">
@@ -58,6 +94,13 @@
     </main>
   </div>
 
+  <script>
+    // Backend location: local server while developing, Render in production.
+    window.API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? 'http://localhost:5000'
+      : 'https://anishfolio-backend.onrender.com';
+  </script>
   <script src="js/main.js"></script>
+  <script src="js/chat.js"></script>
 </body>
 </html>
