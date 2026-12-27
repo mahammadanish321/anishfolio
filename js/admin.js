@@ -1037,7 +1037,8 @@
       row.classList.add('is-active');
       view.innerHTML = '';
       const head = el('div', 'chat-view-head');
-      head.appendChild(el('p', 'chat-view-title', fmt.format(new Date(sess.createdAt || sess.lastActivity)) + ' · ' + sess.messages.length + ' messages'));
+      const vis = sess.visitor ? [sess.visitor.name, sess.visitor.profession, sess.visitor.location].filter(Boolean).join(' · ') : '';
+      head.appendChild(el('p', 'chat-view-title', (vis ? vis + ' — ' : '') + fmt.format(new Date(sess.createdAt || sess.lastActivity)) + ' · ' + sess.messages.length + ' messages'));
       head.appendChild(btn('Delete', async () => {
         if (!confirm('Delete this conversation? This cannot be undone.')) return;
         const r = await api('/api/chatbot/history/' + encodeURIComponent(sess._id), { method: 'DELETE' });
@@ -1070,7 +1071,7 @@
       const row = el('button', 'chat-row');
       row.type = 'button';
       row.append(
-        el('span', 'chat-row-q', first ? first.content : 'Conversation'),
+        el('span', 'chat-row-q', (sess.visitor && sess.visitor.name ? sess.visitor.name + ': ' : '') + (first ? first.content : 'Conversation')),
         el('span', 'chat-row-meta', fmt.format(new Date(sess.lastActivity || sess.updatedAt)) + ' · ' + sess.messages.filter((m) => m.role === 'user').length + ' questions' +
           ((sess.feedback || []).length ? ' · ' + sess.feedback.filter((f) => f.rating === 'up').length + '👍 ' + sess.feedback.filter((f) => f.rating === 'down').length + '👎' : ''))
       );

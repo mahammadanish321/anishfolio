@@ -198,6 +198,61 @@
   }
 
   // Save each question + answer to the session (admin panel → Chats)
+  // After the first answer: a friendly, fully optional "about you" card.
+  function askAboutVisitor(afterWrap) {
+    try { if (sessionStorage.getItem('visitorAsked')) return; sessionStorage.setItem('visitorAsked', '1'); } catch (e) { return; }
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap is-bot';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg msg-bot about-card';
+    const p = document.createElement('p');
+    p.className = 'about-text';
+    p.textContent = 'By the way, I’d love to know who I’m chatting with. Mind sharing a little about yourself? Fill in whatever you like, or just skip.';
+    const form = document.createElement('form');
+    form.className = 'about-form';
+    const fields = [['name', 'Your name', 'e.g. Priya'], ['profession', 'What you do', 'e.g. Recruiter, student, founder'], ['location', 'Where you’re from', 'e.g. Bengaluru']];
+    const inputs = {};
+    fields.forEach(([k, label, ph]) => {
+      const lab = document.createElement('label');
+      lab.className = 'about-field';
+      const span = document.createElement('span');
+      span.textContent = label;
+      const i = document.createElement('input');
+      i.type = 'text'; i.name = k; i.placeholder = ph; i.maxLength = k === 'name' ? 80 : 100;
+      if (k === 'name') i.autocomplete = 'given-name';
+      lab.append(span, i);
+      form.appendChild(lab);
+      inputs[k] = i;
+    });
+    const row = document.createElement('div');
+    row.className = 'about-actions';
+    const send = document.createElement('button');
+    send.type = 'submit'; send.className = 'about-send'; send.textContent = 'Share';
+    const skip = document.createElement('button');
+    skip.type = 'button'; skip.className = 'about-skip'; skip.textContent = 'Skip';
+    row.append(send, skip);
+    form.appendChild(row);
+    const done = (text) => { bubble.replaceChildren(Object.assign(document.createElement('p'), { className: 'about-text', textContent: text })); };
+    skip.addEventListener('click', () => done('No problem! Ask me anything you like.'));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = { sessionId, name: inputs.name.value.trim(), profession: inputs.profession.value.trim(), location: inputs.location.value.trim() };
+      if (!data.name && !data.profession && !data.location) { done('No problem! Ask me anything you like.'); return; }
+      try { sessionStorage.setItem('chatVisitor', JSON.stringify({ name: data.name, profession: data.profession, location: data.location })); } catch (e2) { /* ignore */ }
+      if (window.API_BASE) {
+        fetch(window.API_BASE + '/api/chatbot/visitor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive: true }).catch(() => {});
+      }
+      const first = data.name.split(' ')[0];
+      done('Nice to meet you' + (first ? ', ' + first : '') + '! ' + (data.profession ? 'Always great to chat with a ' + data.profession.toLowerCase().replace(/^an? /, '') + '. ' : '') + 'What else would you like to know?');
+    });
+    bubble.append(p, form);
+    wrap.appendChild(bubble);
+    // place it after the first answer's follow-up chips
+    const chips = messages.querySelector('.chat-followups');
+    messages.insertBefore(wrap, chips ? chips.nextSibling : afterWrap.nextSibling);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
   function saveExchange(question, answers) {
     if (!window.API_BASE) return;
     const msgs = [{ role: 'user', content: question.slice(0, 2000) }];
@@ -247,7 +302,9 @@
     function dropTyping() { if (typing) { typing.remove(); typing = null; } }
 
     try {
-      const input = { threadId, runId: 'run_' + Date.now(), messages: history.slice(-12), tools: [], context: [] };
+      let visitor = null;
+      try { visitor = JSON.parse(sessionStorage.getItem('chatVisitor') || 'null'); } catch (e) { visitor = null; }
+      const input = { threadId, runId: 'run_' + Date.now(), messages: history.slice(-12), tools: [], context: [], visitor };
       for await (const ev of window.AGUI.run(input)) {
         switch (ev.type) {
           case 'TEXT_MESSAGE_START':
@@ -319,6 +376,7 @@
     dropTyping();
     addFollowUps(followUps);
     saveExchange(question, logged);
+    if (replyWrap) askAboutVisitor(replyWrap);
     busy = false;
     sendBtn.disabled = false;
     if (!mobile.matches) input.focus();

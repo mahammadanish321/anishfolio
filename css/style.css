@@ -3933,3 +3933,14 @@ main.is-streaming img { animation: streamFade .9s ease both; }
 .msg-bot a { color: inherit; text-decoration: underline; word-break: break-all; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .msg-bot strong { font-weight: 700; }
+
+/* chat: optional "about you" card */
+.about-card { max-width: 100%; }
+.about-text { margin: 0; }
+.about-form { display: grid; gap: 8px; margin-top: 10px; }
+.about-field { display: grid; gap: 3px; font-size: 0.74rem; font-weight: 600; color: var(--text-muted); }
+.about-field input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.88rem; font-weight: 400; }
+.about-field input:focus { outline: none; border-color: var(--text-muted); }
+.about-actions { display: flex; gap: 8px; margin-top: 2px; }
+.about-send { padding: 7px 16px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+.about-skip { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); font: inherit; font-size: 0.84rem; cursor: pointer; }
