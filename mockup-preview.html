@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Mockup preview</title>
+  <link rel="stylesheet" href="css/style.css?v=20">
+  <style>
+    html, body { margin: 0; background: var(--bg); }
+    #mockupPreview { display: grid; place-items: center; min-height: 100vh; padding: 16px; box-sizing: border-box; }
+    #mockupPreview > * { width: 100%; max-width: 560px; }
+    .mockup-preview-empty { color: var(--text-muted); font: 14px system-ui, sans-serif; text-align: center; }
+  </style>
+</head>
+<body>
+  <!-- Used only by the admin panel to preview a project's mockup -->
+  <div id="mockupPreview"></div>
+  <script src="js/content.js?v=20"></script>
+  <script src="js/projects.js?v=20"></script>
+</body>
+</html>

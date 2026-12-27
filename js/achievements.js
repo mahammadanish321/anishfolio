@@ -101,9 +101,8 @@
   }
 
   // Shown right away, then replaced by the saved list from the admin panel.
-  render(DEFAULT_ACHIEVEMENTS);
   window.whenContent.then((SITE) => {
-    if (Array.isArray(SITE.achievements)) render(SITE.achievements);
+    render(Array.isArray(SITE.achievements) ? SITE.achievements : DEFAULT_ACHIEVEMENTS);
     openFromHash();
   });
 

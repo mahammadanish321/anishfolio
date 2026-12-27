@@ -139,7 +139,7 @@
       },
       {
         "category": "web",
-        "title": "Vesso",
+        "title": "Vesso", "showOnHome": false,
         "description": "Vesso reimagines productivity with a clean, user-centric interface. Whether you are managing personal to-dos or planning a project, Vesso offers a seamless experience to keep you on track. Built with performance and simplicity in mind, it works flawlessly across all your devices.",
         "desktopImage": "https://res.cloudinary.com/dmi7vzu8w/image/upload/v1771060719/anishfolio/projects/wri30zxbvcv9ly6eciia.png",
         "mobileImage": "",
@@ -169,7 +169,7 @@
       },
       {
         "category": "web",
-        "title": "Moviestra",
+        "title": "Moviestra", "showOnHome": false,
         "description": "Moviestra is an online movie information portal that allows users to search for movies and view live details such as ratings, release date, plot summary, and posters — all fetched in real time from the OMDb API. and it's a group project  for a \"HTML CSS JS and BootStrap\" course with my Friends \"Ranjit Bhandary\" and \"Sanjana Jana\"",
         "desktopImage": "https://res.cloudinary.com/dmi7vzu8w/image/upload/v1771086120/anishfolio/projects/apmtcnqudsmo0swgfo9d.png",
         "mobileImage": "",
@@ -194,7 +194,7 @@
       },
       {
         "category": "web",
-        "title": "SacchaBazaar",
+        "title": "SacchaBazaar", "showOnHome": false,
         "description": "SachaBazaar is an Indian agri-tech platform that directly connects Farmers, Aggregators, and Customers. Our goal is to remove unfair middlemen, ensure fair pricing, and create a transparent supply chain with the power of Blockchain technology.",
         "desktopImage": "https://res.cloudinary.com/dmi7vzu8w/image/upload/v1771094031/anishfolio/projects/qgskm6fvmofzims1akki.png",
         "mobileImage": "",
@@ -216,7 +216,7 @@
       },
       {
         "category": "web",
-        "title": "M.O.N.D.A.Y",
+        "title": "M.O.N.D.A.Y", "showOnHome": false,
         "description": "M.O.N.D.A.Y is an AI-powered conversational assistant designed to create a more natural and immersive human–computer interaction experience. The system integrates advanced dialogue intelligence, voice processing, and a real-time 3D talking avatar into a unified modular framework.",
         "desktopImage": "https://res.cloudinary.com/dmi7vzu8w/image/upload/v1771839507/anishfolio/projects/spmtip91hsnxjjn01b3h.jpg",
         "mobileImage": "",
@@ -228,7 +228,7 @@
       },
       {
         "category": "web",
-        "title": "AI Billboard Detection",
+        "title": "AI Billboard Detection", "showOnHome": false,
         "description": "A sophisticated web platform developed as a collaborative group project by Anish and Ranjit Bhandary. This system is designed to automate the regulation of outdoor advertising by leveraging advanced computer vision and artificial intelligence to monitor billboard content in real-time.",
         "desktopImage": "https://res.cloudinary.com/dmi7vzu8w/image/upload/v1771094175/anishfolio/projects/tnbhbmtfkj8p8ohrjzsd.png",
         "mobileImage": "",
@@ -250,7 +250,7 @@
       },
       {
         "category": "web",
-        "title": "OneSync",
+        "title": "OneSync", "showOnHome": false,
         "description": "OneSync is a student and class management system, built for the ByteStorm hackathon. ONESYNC is a centralized student and class management system developed to simplify daily academic coordination between students and teachers.",
         "desktopImage": "https://res.cloudinary.com/dmi7vzu8w/image/upload/v1771094457/anishfolio/projects/xbcplglxzbyttmqd2jhd.png",
         "mobileImage": "",
@@ -307,10 +307,17 @@
     return out;
   }
 
+  // First visit in this tab: the free backend may be asleep (~30-60s to wake), so wait
+  // longer and show the "thinking" loader. Later pages in the same visit wait briefly.
+  let FIRST = true;
+  try { FIRST = !sessionStorage.getItem('siteSeen'); } catch (e) { /* ignore */ }
+  const isBot = /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent || '') || navigator.webdriver;
+  const WAIT_MS = FIRST && !isBot ? 25000 : 4000;   // crawlers don't wait for a sleeping server
+
   function fetchSaved() {
     if (!window.API_BASE || !window.fetch) return Promise.resolve(null);
     const ctrl = window.AbortController ? new AbortController() : null;
-    const timer = setTimeout(() => ctrl && ctrl.abort(), 2500);   // never block the page for long
+    const timer = setTimeout(() => ctrl && ctrl.abort(), WAIT_MS);   // backend may be waking up
     return fetch(window.API_BASE + '/api/content', ctrl ? { signal: ctrl.signal } : {})
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => (res && res.data) || null)
@@ -338,11 +345,40 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   }
 
+  // Profile page: every link saved in admin → Links.
+  const LINK_NAMES = { linkedin: 'LinkedIn', x: 'X (Twitter)', github: 'GitHub', instagram: 'Instagram', youtube: 'YouTube',
+    facebook: 'Facebook', leetcode: 'LeetCode', medium: 'Medium', devto: 'Dev.to', discord: 'Discord', telegram: 'Telegram',
+    website: 'Website', email: 'Email' };
+  function profileLinks(links) {
+    const run = () => {
+      const box = document.getElementById('profileLinks');
+      if (!box) return;
+      const wrap = box.querySelector('.doc-links');
+      wrap.innerHTML = '';
+      const items = Object.keys(LINK_NAMES).map((k) => [LINK_NAMES[k], String(links[k] || '').trim(), k])
+        .concat((Array.isArray(links.custom) ? links.custom : []).map((c) => [String(c.label || '').trim(), String(c.url || '').trim(), 'custom']));
+      items.forEach(([label, url, k]) => {
+        if (!label || !url) return;
+        let href = url;
+        if (k === 'email') { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url)) return; href = 'mailto:' + url; }
+        else if (!/^https?:\/\//i.test(url)) return;
+        const a = document.createElement('a');
+        a.className = 'doc-link';
+        a.href = href;
+        if (k !== 'email') { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+        a.textContent = label + ' ↗';
+        wrap.appendChild(a);
+      });
+      box.hidden = !wrap.children.length;
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  }
+
   // Active resume (picked in the admin panel). Falls back to the bundled PDF.
   function resumeFromApi() {
     if (!window.API_BASE || !window.fetch) return Promise.resolve(null);
     const ctrl = window.AbortController ? new AbortController() : null;
-    const timer = setTimeout(() => ctrl && ctrl.abort(), 2500);
+    const timer = setTimeout(() => ctrl && ctrl.abort(), WAIT_MS);
     return fetch(window.API_BASE + '/api/resume?json=true', ctrl ? { signal: ctrl.signal } : {})
       .then((r) => (r.ok ? window.API_BASE + '/api/resume' : null))
       .catch(() => null)
@@ -353,13 +389,131 @@
   window.whenContent = Promise.all([dev ? Promise.resolve(dev) : fetchSaved(), resumeFromApi()])
     .then(([saved, apiResume]) => {
       const site = merge(saved);
+      // Draft projects live only in the admin panel.
+      if (Array.isArray(site.projects)) site.projects = site.projects.filter((p) => p && !p.draft);
       applyLinks(site.links || {});
+      profileLinks(site.links || {});
       if (apiResume) {
         site.resume = { url: apiResume, download: apiResume + '?download=1' };
         document.querySelectorAll('a[href$="Resume.pdf"]').forEach((a) => { a.href = site.resume.download; });
       }
       return site;
     });
+
+  // Page stays invisible (html.content-loading) until the saved content has been
+  // applied, so hidden sections/projects never flash. Safety net: show after 4s anyway.
+  // ---------- first-load "thinking" loader + word-by-word reveal ----------
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let loader = null;
+  let revealed = false;
+
+  function showLoader() {
+    const main = document.querySelector('main');
+    if (!main || !document.documentElement.classList.contains('content-loading')) return;
+    loader = document.createElement('div');
+    loader.className = 'site-loader';
+    loader.setAttribute('role', 'status');
+    loader.setAttribute('aria-live', 'polite');
+    loader.innerHTML =
+      '<div class="sl-head">' +
+        '<span class="sl-avatar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><img src="assets/avatar.jpg" alt="">' +
+          '<svg class="sl-progress" viewBox="0 0 100 100" aria-hidden="true"><circle class="sl-track" cx="50" cy="50" r="46"/><circle class="sl-arc" cx="50" cy="50" r="46" pathLength="100"/></svg></span>' +
+        '<span class="sl-id"><span class="sl-name">Mahammad Anish</span><span class="sl-state"><span class="sl-pulse"></span>preparing the page</span></span>' +
+      '</div>' +
+      '<p class="sl-line"><span class="sl-text"></span><span class="sl-caret"></span></p>' +
+      '<div class="sl-skel" aria-hidden="true"><span></span><span></span><span></span></div>';
+    main.parentNode.insertBefore(loader, main);
+    // Progress bar: a sleeping server takes ~30-50s, so it eases toward 95%
+    // over that time and jumps to 100% the moment the content arrives.
+    const bar = loader.querySelector('.sl-avatar');
+    const arc = loader.querySelector('.sl-arc');
+    const t0 = performance.now();
+    (function tick() {
+      if (!loader || loader.classList.contains('is-done')) return;
+      const sec = (performance.now() - t0) / 1000;
+      const pct = 95 * (1 - Math.exp(-sec / 16));
+      arc.style.strokeDashoffset = (100 - pct).toFixed(1);
+      bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+      requestAnimationFrame(tick);
+    })();
+    const out = loader.querySelector('.sl-text');
+    const state = loader.querySelector('.sl-state');
+    // Types each line out like a chat model streaming its answer.
+    let typing = 0;
+    function type(line) {
+      const id = ++typing;
+      let i = 0;
+      out.textContent = '';
+      (function next() {
+        if (id !== typing || !loader) return;
+        out.textContent = line.slice(0, ++i);
+        if (i < line.length) setTimeout(next, 22 + Math.random() * 30);
+      })();
+    }
+    const lines = [
+      [0, 'Hi! Give me a second to pull everything together…'],
+      [3500, 'Waking up my server. It runs on a free plan, so it naps when nobody visits.'],
+      [11000, 'Nearly there. Fetching my latest projects and achievements…'],
+      [20000, 'Thanks for your patience, this first visit is the slowest one.'],
+    ];
+    lines.forEach(([ms, t]) => setTimeout(() => { if (loader) type(t); }, ms));
+    setTimeout(() => { if (loader) state.lastChild.textContent = 'waking up the server'; }, 3500);
+  }
+
+  // Write the page out word by word, like a chat model streaming its answer.
+  function streamIn(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.nodeValue.trim() && !n.parentElement.closest('script,style,svg,.terminal-body,iframe'))
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+    });
+    const items = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      items.push({ node, words: node.nodeValue.split(/(\s+)/), i: 0 });
+      node.nodeValue = '';
+    }
+    const total = items.reduce((n, it) => n + it.words.length, 0);
+    if (!total) return;
+    root.classList.add('is-streaming');
+    const duration = Math.min(2600, Math.max(900, total * 4));   // whole page in ~1-2.6s
+    const start = performance.now();
+    let done = 0;
+    let idx = 0;
+    function frame(now) {
+      const target = Math.min(total, Math.ceil(((now - start) / duration) * total));
+      while (done < target && idx < items.length) {
+        const it = items[idx];
+        it.node.nodeValue += it.words[it.i++];
+        done++;
+        if (it.i >= it.words.length) idx++;
+      }
+      if (done < total) requestAnimationFrame(frame);
+      else root.classList.remove('is-streaming');
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function reveal() {
+    if (revealed) return;
+    revealed = true;
+    if (loader) {
+      // finish the bar, then fade the card away while the page streams in
+      const l = loader;
+      loader = null;
+      l.classList.add('is-done');
+      l.querySelector('.sl-arc').style.strokeDashoffset = '0';
+      setTimeout(() => l.classList.add('is-leaving'), 250);
+      setTimeout(() => l.remove(), 600);
+    }
+    document.documentElement.classList.remove('content-loading');
+    const main = document.querySelector('main');
+    if (FIRST && main && !reduceMotion && !isBot) streamIn(main);
+    try { sessionStorage.setItem('siteSeen', '1'); } catch (e) { /* ignore */ }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showLoader); else showLoader();
+  window.whenContent.then(() => setTimeout(reveal, 0), reveal);
+  setTimeout(reveal, WAIT_MS + 3000);   // safety net
 
   // ---------- shared helpers for pages ----------
   function el(tag, className, text) {

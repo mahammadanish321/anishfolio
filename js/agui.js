@@ -47,12 +47,17 @@
     const t = q.toLowerCase().trim().replace(/[!?.]+$/, '');
     const words = t.split(/\s+/).filter(Boolean).length;
     if (words <= 3 && /^(hi|hello|hey|yo|hola|namaste|good (morning|evening|afternoon))\b/.test(t)) return { text: 'Hi! I’m Anish. Ask me anything about my work, projects, or experience.' };
-    if (words <= 4 && /^(thanks|thank you|thx|ok|okay|cool|nice|great|awesome)\b/.test(t)) return { text: 'Anytime! Anything else you’d like to know?' };
+    if (words <= 4 && /^(thanks|thank you|thx|ok|okay|cool|nice|great|awesome)\b/.test(t)) return { text: 'Anytime! Happy to answer anything else.' };
     if (/^(how (can|do) i )?(contact|email|reach) (you|anish)$|^your email$/.test(t)) return { text: 'Email me at anish130905@gmail.com. I usually reply within a day.' };
-    if (/^(show|open|see|view|download|send)( me)?( your| the)? (resume|cv)$|^(resume|cv)$|^show me your resume$/.test(t)) return { text: 'Here’s my resume. You can read it here or download it.', tool: ['show_resume', {}] };
+    if (/^(show|open|see|view|download|send)( me)?( your| the)? (resume|cv)$|^(resume|cv)$|^show me your resume$/.test(t)) return { text: 'Here’s my resume: one page, zero bugs (I checked twice).', tool: ['show_resume', {}] };
     if (/^(show|open|list|see)( me)?( your| all)? projects$|^projects$/.test(t)) return { text: 'Here’s what I’ve built. Tap one to see it on the page.', tool: ['show_projects', {}] };
-    if (/\b(can|could|shall) we (meet|talk|connect|have a call)|\b(schedule|book|set up|arrange) (a )?(meeting|call|chat)|\bmeet (you|anish)\b|\bhop on a call\b/.test(t)) return { text: 'I’d be glad to meet! Leave your name, email and when you’re free, and I’ll get back to you personally.', tool: ['request_meeting', {}] };
-    if (/^(show|open|list|see)( me)?( your)? achievements$|^achievements$/.test(t)) return { text: 'A few things I’m proud of:', tool: ['show_achievements', {}] };
+    if (/\b(can|could|shall) we (meet|talk|connect|have a call)|\b(schedule|book|set up|arrange) (a )?(meeting|call|chat)|\bmeet (you|anish)\b|\bhop on a call\b/.test(t)) return { text: 'I’d love to meet! Drop your details and I’ll get back to you personally (the real me, not just the AI).', tool: ['request_meeting', {}] };
+    if (/\b(hire|hiring|recruit)\b.*\b(you|anish)\b|\b(job|internship|position|role) (offer|opening|for you)\b|\bare you (open|available) (to|for) (work|a job|an internship|internships|jobs|opportunities)\b/.test(t)) return { text: 'Thank you for thinking of me! Share a few details about the role and I’ll get back to you personally.', tool: ['request_meeting', { kind: 'job' }] };
+    if (/\b(freelanc|quote|build (me|us|a|my)|make (me|us) a|develop (a|my)|need a (website|app|developer))/.test(t)) return { text: 'I’d love to help build it! Tell me a bit about the project and I’ll send you a plan.', tool: ['request_meeting', { kind: 'freelance' }] };
+    if (/\b(collaborat|team up|partner (with|up)|join (my|our) (team|hackathon|project)|work together)\b/.test(t)) return { text: 'Always up for a good collaboration! Share the idea and I’ll reply personally.', tool: ['request_meeting', { kind: 'collab' }] };
+    if (/\b(feedback|found a bug|report a bug|bug on|suggestion for (your|the) (site|website|portfolio))\b/.test(t)) return { text: 'Thanks for helping me improve! Leave your feedback below.', tool: ['request_meeting', { kind: 'feedback' }] };
+    if (/\b(ask you (directly|personally)|message (you|anish)|leave (you )?a message|talk to (the )?real (you|anish)|talk to a human)\b/.test(t)) return { text: 'Sure! Send me your question and I’ll answer you myself.', tool: ['request_meeting', { kind: 'question' }] };
+    if (/^(show|open|list|see)( me)?( your)? achievements$|^achievements$/.test(t)) return { text: 'A few things I’m genuinely proud of:', tool: ['show_achievements', {}] };
     return null;
   }
 
@@ -124,17 +129,29 @@
 
   /* ---------- AI status: one tiny check per visit ---------- */
   let status = 'unknown';
+  // One shared check per page: started as soon as the site opens (wakes the
+  // sleeping Render backend + the AI), reused when the chat opens.
+  let pending = null;
   function checkStatus() {
     const cached = sessionStorage.getItem('aiStatus');
     if (cached) { status = cached; return Promise.resolve(status); }
+    if (pending) return pending;
     if (!window.API_BASE) return Promise.resolve((status = 'offline'));
     const ctrl = window.AbortController ? new AbortController() : null;
-    const timer = setTimeout(() => ctrl && ctrl.abort(), 8000);
-    return fetch(window.API_BASE + '/api/chatbot/agent/health', ctrl ? { signal: ctrl.signal } : {})
+    const timer = setTimeout(() => ctrl && ctrl.abort(), 70000);   // a sleeping server takes ~30-60s
+    pending = fetch(window.API_BASE + '/api/chatbot/agent/health', ctrl ? { signal: ctrl.signal } : {})
       .then((r) => (r.ok ? r.json() : { ok: false }))
       .then((res) => (res && res.ok ? 'online' : 'offline'))
       .catch(() => 'offline')
-      .then((s) => { clearTimeout(timer); status = s; if (s === 'online') sessionStorage.setItem('aiStatus', s); return s; });
+      .then((s) => {
+        clearTimeout(timer);
+        status = s;
+        pending = null;
+        if (s === 'online') sessionStorage.setItem('aiStatus', s);
+        window.dispatchEvent(new CustomEvent('ai-status', { detail: s }));
+        return s;
+      });
+    return pending;
   }
 
   /* ---------- page actions: scroll to the exact section / item ---------- */
@@ -165,6 +182,205 @@
   }
 
   /* ---------- generative UI: cards inside the chat ---------- */
+
+  /* ---------- human-in-the-loop request card ---------- */
+  const HITL = {
+    meeting: {
+      title: 'Let’s talk', sub: 'Pick a time that suits you. I’ll confirm by email.',
+      fields: [
+        { name: 'availability', label: 'When are you free?', placeholder: 'e.g. Weekdays after 5 pm IST', required: true,
+          chips: ['This week', 'Next week', 'Weekday evening', 'Weekend'] },
+        { name: 'message', label: 'What would you like to talk about?', type: 'textarea', placeholder: 'A role, a project, a quick chat…', topic: true },
+      ],
+      send: 'Request a call', done: (n, e) => `I’ve got your request, ${n}. I’ll email ${e} to lock in a time.`,
+    },
+    job: {
+      title: 'Job or internship', sub: 'Tell me about the role. I read every one myself.',
+      fields: [
+        { name: 'company', label: 'Company', placeholder: 'e.g. Acme Labs', detail: true },
+        { name: 'role', label: 'Role', placeholder: 'e.g. Full-stack intern', detail: true, topic: true },
+        { name: 'type', label: 'Type', detail: true, chips: ['Internship', 'Full-time', 'Part-time', 'Contract'], chipOnly: true },
+        { name: 'message', label: 'Anything else?', type: 'textarea', placeholder: 'Stack, location, a link to the job post…' },
+      ],
+      send: 'Send opportunity', done: (n, e) => `Thank you, ${n}! I’ll review the role and reply to ${e} soon.`,
+    },
+    freelance: {
+      title: 'Build something together', sub: 'Share the idea and I’ll send you a plan and a quote.',
+      fields: [
+        { name: 'project', label: 'What do you need?', placeholder: 'e.g. A website for my café', detail: true, required: true, topic: true },
+        { name: 'budget', label: 'Budget', detail: true, chips: ['< ₹10k', '₹10k–50k', '₹50k+', 'Not sure'], chipOnly: true },
+        { name: 'timeline', label: 'Timeline', detail: true, chips: ['ASAP', '2–4 weeks', '1–3 months', 'Flexible'], chipOnly: true },
+        { name: 'message', label: 'Details', type: 'textarea', placeholder: 'Features, examples you like, links…' },
+      ],
+      send: 'Get a quote', done: (n, e) => `Sounds exciting, ${n}! I’ll email ${e} with next steps.`,
+    },
+    collab: {
+      title: 'Team up', sub: 'Hackathon, open source or a side project. I’m in for good ideas.',
+      fields: [
+        { name: 'idea', label: 'The idea', placeholder: 'e.g. An AI tool for students', detail: true, required: true, topic: true },
+        { name: 'message', label: 'How can I help?', type: 'textarea', placeholder: 'Your team, the event, the stack…' },
+      ],
+      send: 'Send idea', done: (n, e) => `Love it, ${n}! I’ll get back to you at ${e}.`,
+    },
+    question: {
+      title: 'Ask me directly', sub: 'Some things are better answered by me. I’ll reply personally.',
+      fields: [
+        { name: 'message', label: 'Your question', type: 'textarea', placeholder: 'Ask me anything about my work…', required: true, topic: true },
+      ],
+      send: 'Send question', done: (n, e) => `Got it, ${n}. I’ll answer you at ${e}.`,
+    },
+    feedback: {
+      title: 'Feedback on this site', sub: 'Found a bug or have an idea? Your name and email are optional.',
+      optionalContact: true,
+      fields: [
+        { name: 'rating', label: 'How is it?', detail: true, chips: ['Love it', 'Good', 'Okay', 'Found a bug'], chipOnly: true },
+        { name: 'message', label: 'Tell me more', type: 'textarea', placeholder: 'What worked, what didn’t…', topic: true },
+      ],
+      send: 'Send feedback', done: (n) => `Thanks${n ? ', ' + n : ''}! Every bit of feedback helps me improve.`,
+    },
+  };
+  const HITL_ORDER = ['meeting', 'job', 'freelance', 'collab', 'question', 'feedback'];
+  const HITL_TAB = { meeting: 'Meet', job: 'Job', freelance: 'Freelance', collab: 'Collab', question: 'Ask', feedback: 'Feedback' };
+
+  function hitlCard(startKind, topic) {
+    const card = el('div', 'hitl');
+    const tabs = el('div', 'hitl-tabs');
+    tabs.setAttribute('role', 'tablist');
+    const body = el('div', 'hitl-body');
+    // keep what the visitor typed when switching between kinds
+    const saved = { name: '', email: '' };
+    card.append(tabs, body);
+
+    function draw(kind) {
+      const cfg = HITL[kind];
+      tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.kind === kind)));
+      body.innerHTML = '';
+      const head = el('div', 'hitl-head');
+      const ht = el('div');
+      ht.append(el('p', 'hitl-title', cfg.title), el('p', 'hitl-sub', cfg.sub));
+      head.appendChild(ht);
+      body.appendChild(head);
+
+      const form = el('form', 'hitl-form');
+      form.noValidate = true;
+      const row = el('div', 'hitl-row');
+      const input = (name, label, type, ph, req) => {
+        const lab = el('label', 'hitl-field');
+        lab.appendChild(el('span', null, label + (req ? '' : ' (optional)')));
+        const i = el(type === 'textarea' ? 'textarea' : 'input');
+        if (type !== 'textarea') i.type = type;
+        i.name = name;
+        i.placeholder = ph || '';
+        i.maxLength = type === 'textarea' ? 1000 : 200;
+        if (req) i.required = true;
+        lab.appendChild(i);
+        return { lab, i };
+      };
+      const nm = input('name', 'Name', 'text', 'Your name', !cfg.optionalContact);
+      const em = input('email', 'Email', 'email', 'you@email.com', !cfg.optionalContact);
+      nm.i.autocomplete = 'name'; em.i.autocomplete = 'email';
+      nm.i.value = saved.name; em.i.value = saved.email;
+      nm.i.addEventListener('input', () => { saved.name = nm.i.value; });
+      em.i.addEventListener('input', () => { saved.email = em.i.value; });
+      row.append(nm.lab, em.lab);
+      form.appendChild(row);
+
+      cfg.fields.forEach((f) => {
+        if (f.chipOnly) {
+          const lab = el('div', 'hitl-field');
+          lab.appendChild(el('span', null, f.label));
+          const hidden = el('input'); hidden.type = 'hidden'; hidden.name = f.name;
+          if (f.detail) hidden.dataset.detail = '1';
+          const chips = el('div', 'hitl-chips');
+          f.chips.forEach((c) => {
+            const b = el('button', 'hitl-chip', c); b.type = 'button';
+            b.setAttribute('aria-pressed', 'false');
+            b.addEventListener('click', () => {
+              const on = hidden.value !== c;
+              hidden.value = on ? c : '';
+              chips.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(on && x === b)));
+            });
+            chips.appendChild(b);
+          });
+          lab.append(chips, hidden);
+          form.appendChild(lab);
+          return;
+        }
+        const x = input(f.name, f.label, f.type || 'text', f.placeholder, f.required);
+        if (f.detail) x.i.dataset.detail = '1';
+        if (f.topic && topic && kind === startKind) x.i.value = topic;
+        if (f.chips) {
+          const chips = el('div', 'hitl-chips');
+          f.chips.forEach((c) => {
+            const b = el('button', 'hitl-chip', c); b.type = 'button';
+            b.addEventListener('click', () => { x.i.value = x.i.value ? x.i.value + ', ' + c : c; x.i.focus(); });
+            chips.appendChild(b);
+          });
+          x.lab.appendChild(chips);
+        }
+        form.appendChild(x.lab);
+      });
+
+      const foot = el('div', 'hitl-foot');
+      const send = el('button', 'hitl-send', cfg.send + ' →'); send.type = 'submit';
+      foot.append(send, el('span', 'hitl-trust', 'Goes only to me'));
+      const note = el('p', 'hitl-note');
+      form.append(foot, note);
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        note.textContent = '';
+        const bad = [...form.querySelectorAll('[required]')].find((i) => !i.value.trim() || (i.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(i.value.trim())));
+        const emailGiven = em.i.value.trim();
+        if (bad || (emailGiven && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailGiven))) {
+          const target = bad || em.i;
+          target.classList.add('is-invalid');
+          target.addEventListener('input', () => target.classList.remove('is-invalid'), { once: true });
+          note.textContent = target.type === 'email' ? 'Please check your email address.' : 'Please fill in “' + target.closest('label').firstChild.textContent + '”.';
+          target.focus();
+          return;
+        }
+        const data = { kind, details: {}, sessionId: sessionStorage.getItem('chatSessionId') || '' };
+        form.querySelectorAll('input[name], textarea[name]').forEach((i) => {
+          const v = i.value.trim();
+          if (i.dataset.detail) { if (v) data.details[i.name] = v; } else data[i.name] = v;
+        });
+        send.disabled = true;
+        send.classList.add('is-sending');
+        send.textContent = 'Sending…';
+        try {
+          const r = await fetch(window.API_BASE + '/api/chatbot/meeting', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+          });
+          const res = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(res.message || 'Could not send right now.');
+          const first = (data.name || '').split(' ')[0];
+          const done = el('div', 'hitl-done');
+          done.append(el('span', 'hitl-check', '✓'), el('p', 'hitl-title', 'Sent!'), el('p', 'hitl-sub', cfg.done(first, data.email)));
+          tabs.remove();
+          body.replaceChildren(done);
+        } catch (ex) {
+          send.disabled = false;
+          send.classList.remove('is-sending');
+          send.textContent = cfg.send + ' →';
+          note.textContent = (ex.message === 'Failed to fetch' ? 'Could not reach the server.' : ex.message) + ' You can also email anish130905@gmail.com.';
+        }
+      });
+      body.appendChild(form);
+    }
+
+    HITL_ORDER.forEach((k) => {
+      const b = el('button', 'hitl-tab', HITL_TAB[k]);
+      b.type = 'button';
+      b.dataset.kind = k;
+      b.setAttribute('role', 'tab');
+      b.addEventListener('click', () => draw(k));
+      tabs.appendChild(b);
+    });
+    draw(startKind);
+    return card;
+  }
+
   function cardShell(title) {
     const wrap = el('div', 'agent-ui');
     if (title) wrap.appendChild(el('p', 'agent-ui-title', title));
@@ -335,53 +551,12 @@
       return wrap;
     },
 
-    // Meeting request form: name, email, when they're free. Saved + emailed to me;
-    // I reply personally (human in the loop).
-    request_meeting() {
-      const wrap = cardShell('Request a meeting');
-      const form = el('form', 'meet-form');
-      const field = (name, label, type, placeholder) => {
-        const lab = el('label', 'meet-field');
-        lab.appendChild(el('span', null, label));
-        const input = el(type === 'textarea' ? 'textarea' : 'input');
-        if (type !== 'textarea') input.type = type;
-        input.name = name;
-        input.placeholder = placeholder;
-        input.required = name !== 'message';
-        input.maxLength = name === 'message' ? 1000 : 200;
-        lab.appendChild(input);
-        form.appendChild(lab);
-        return input;
-      };
-      field('name', 'Your name', 'text', 'e.g. Priya Sharma').autocomplete = 'name';
-      field('email', 'Email', 'email', 'you@company.com').autocomplete = 'email';
-      field('availability', 'When are you free?', 'text', 'e.g. Weekdays after 5 pm IST');
-      field('message', 'What would you like to talk about? (optional)', 'textarea', 'A project, a role, a quick chat…');
-      const send = el('button', 'meet-send', 'Send request');
-      send.type = 'submit';
-      const note = el('p', 'meet-note');
-      form.append(send, note);
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const data = Object.fromEntries(new FormData(form).entries());
-        data.sessionId = sessionStorage.getItem('chatSessionId') || '';
-        send.disabled = true;
-        send.textContent = 'Sending…';
-        note.textContent = '';
-        try {
-          const r = await fetch(window.API_BASE + '/api/chatbot/meeting', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-          });
-          const res = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(res.message || 'Could not send right now.');
-          form.replaceWith(el('p', 'meet-done', 'Thanks, ' + data.name.split(' ')[0] + '! I’ve got your request and I’ll email you at ' + data.email + ' to set a time.'));
-        } catch (ex) {
-          send.disabled = false;
-          send.textContent = 'Send request';
-          note.textContent = (ex.message === 'Failed to fetch' ? 'Could not reach the server.' : ex.message) + ' You can also email anish130905@gmail.com.';
-        }
-      });
-      wrap.appendChild(form);
+    // Human in the loop: a request I answer personally (meeting, job, freelance,
+    // collaboration, question, feedback). Saved + emailed to me.
+    request_meeting(args) {
+      const kind = HITL[args.kind] ? args.kind : 'meeting';
+      const wrap = cardShell();
+      wrap.appendChild(hitlCard(kind, args.topic || ''));
       return wrap;
     },
 

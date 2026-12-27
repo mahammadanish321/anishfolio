@@ -7,7 +7,8 @@
 // The list comes from js/content.js (editable in the admin panel).
 window.whenContent.then(function (SITE) {
   const list = document.getElementById('projectList');
-  if (!list) return;
+  const previewOnly = Boolean(document.getElementById('mockupPreview'));   // admin preview frame
+  if (!list && !previewOnly) return;
 
   const PROJECT_CATEGORIES = SITE.projectCategories || [];
   const PROJECTS = SITE.projects || [];
@@ -293,6 +294,22 @@ window.whenContent.then(function (SITE) {
     });
   }
 
+  // Admin preview: draw one project's mockup on request, nothing else.
+  if (previewOnly) {
+    const stage = document.getElementById('mockupPreview');
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'mockup-preview') return;
+      const p = e.data.project || {};
+      stage.innerHTML = '';
+      let v = null;
+      try { v = MOCKUPS[p.mockup] ? MOCKUPS[p.mockup](p) : (visuals[p.category] || visuals.web)(p); } catch (err) { v = null; }
+      if (v) { v.setAttribute('aria-hidden', 'true'); stage.appendChild(v); }
+      else stage.appendChild(el('p', 'mockup-preview-empty', p.mockup === 'none' ? 'No mockup: the text uses the full width.' : 'Nothing to show yet. Add a screenshot or HTML.'));
+    });
+    parent.postMessage({ type: 'mockup-preview-ready' }, location.origin);
+    return;
+  }
+
   // ---------- render ----------
   const isSinglePage = Boolean(document.querySelector('.projects-single-view'));
   const projectsLi = document.querySelector('.roadmap-link[href="#projects"]')?.closest('li');
@@ -507,10 +524,17 @@ window.whenContent.then(function (SITE) {
   if (categoryList) {
     const catLinks = [];
 
-    PROJECT_CATEGORIES.forEach((cat, idx) => {
+    // Projects whose category was deleted still get listed, under "Other".
+    const known = new Set(PROJECT_CATEGORIES.map((c) => c.id));
+    const cats = PROJECTS.some((p) => !known.has(p.category))
+      ? PROJECT_CATEGORIES.concat([{ id: '__other', label: 'Other', title: 'Other' }])
+      : PROJECT_CATEGORIES;
+    // Categories with no projects are not shown.
+    const inCat = (cat, p) => (cat.id === '__other' ? !known.has(p.category) : p.category === cat.id);
+    cats.filter((cat) => PROJECTS.some((p) => inCat(cat, p))).forEach((cat, idx) => {
       const matches = PROJECTS
         .map((p, i) => ({ project: p, id: 'project-' + (i + 1), index: i }))
-        .filter((item) => item.project.category === cat.id);
+        .filter((item) => (cat.id === '__other' ? !known.has(item.project.category) : item.project.category === cat.id));
 
       const li = document.createElement('li');
       const link = el('a', 'roadmap-link' + (idx === 0 ? ' is-active' : ''));

@@ -53,7 +53,23 @@
 
   // When the answer points to my email: quick "Email me" + "Copy" buttons.
   const EMAIL = 'anish130905@gmail.com';
-  function addEmailCard() {
+  // Make https:// links in a finished reply clickable (built with DOM nodes, never HTML).
+  function linkify(msg, text) {
+    if (!msg || !/https?:\/\//.test(text)) return;
+    msg.textContent = '';
+    text.split(/(https?:\/\/[^\s<>"')]+)/).forEach((part, i) => {
+      if (i % 2) {
+        const url = part.replace(/[.,!?;:]+$/, '');
+        const a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = url;
+        msg.appendChild(a);
+        if (url.length < part.length) msg.appendChild(document.createTextNode(part.slice(url.length)));
+      } else if (part) msg.appendChild(document.createTextNode(part));
+    });
+  }
+
+  // Email / Copy buttons inside the reply bubble that mentions the address.
+  function addEmailCard(bubbleWrap) {
     const card = document.createElement('div');
     card.className = 'email-card';
     const label = document.createElement('span');
@@ -85,6 +101,13 @@
     actions.className = 'email-card-actions';
     actions.append(mail, copy);
     card.append(label, actions);
+    const msg = bubbleWrap && bubbleWrap.querySelector('.msg');
+    if (msg) {
+      card.classList.add('is-inline');
+      msg.appendChild(card);
+      messages.scrollTop = messages.scrollHeight;
+      return;
+    }
     const wrap = document.createElement('div');
     wrap.className = 'msg-wrap is-bot is-ui';
     wrap.appendChild(card);
@@ -208,7 +231,7 @@
     let typing = addTyping();
 
     const logged = [];           // what the visitor saw, for the admin chat history
-    let bubble = null;           // bot message being streamed
+    let bubble = null; let replyWrap = null;           // bot message being streamed
     let text = '';
     let followUps = [];
     const toolArgs = {};         // toolCallId -> { name, args }
@@ -222,10 +245,11 @@
           case 'TEXT_MESSAGE_START':
             dropTyping();
             bubble = addMessage('', 'bot');
+            replyWrap = bubble;
             text = '';
             break;
           case 'TEXT_MESSAGE_CONTENT':
-            if (!bubble) { dropTyping(); bubble = addMessage('', 'bot'); }
+            if (!bubble) { dropTyping(); bubble = addMessage('', 'bot'); replyWrap = bubble; }
             text += ev.delta || '';
             bubble.querySelector('.msg').textContent = text;
             messages.scrollTop = messages.scrollHeight;
@@ -234,9 +258,10 @@
             if (text) {
               history.push({ id: ev.messageId, role: 'assistant', content: text });
               logged.push(text);
+              if (bubble) linkify(bubble.querySelector('.msg'), text);
+              if (bubble && /anish130905@gmail\.com/i.test(text)) addEmailCard(bubble);
               if (bubble) addFeedback(bubble, question, text);
             }
-            if (/anish130905@gmail\.com/i.test(text)) addEmailCard();
             bubble = null;
             break;
           case 'TOOL_CALL_START':
@@ -254,10 +279,16 @@
             const ui = window.AGUI.renderTool(call.name, args);
             logged.push('[Showed ' + call.name.replace('show_', '').replace('_', ' ') + (args.indexes ? ' #' + args.indexes.join(',') : '') + ' cards]');
             if (ui) {
-              const wrap = document.createElement('div');
-              wrap.className = 'msg-wrap is-bot is-ui';
-              wrap.appendChild(ui);
-              messages.appendChild(wrap);
+              // Cards belong to the reply: put them under its bubble, above the time/👍👎.
+              if (replyWrap && replyWrap.isConnected) {
+                ui.classList.add('in-reply');
+                replyWrap.insertBefore(ui, replyWrap.querySelector('.msg-time'));
+              } else {
+                const wrap = document.createElement('div');
+                wrap.className = 'msg-wrap is-bot is-ui';
+                wrap.appendChild(ui);
+                messages.appendChild(wrap);
+              }
               messages.scrollTop = messages.scrollHeight;
             }
             break;
@@ -293,7 +324,8 @@
       const dot = el.querySelector('.status-dot');
       el.textContent = '';
       if (dot) el.appendChild(dot);
-      el.appendChild(document.createTextNode(state === 'offline' ? 'Offline' : state === 'checking' ? 'Connecting…' : 'Online'));
+      el.appendChild(document.createTextNode(state === 'offline' ? 'Offline' : state === 'checking' ? 'Waking up…' : 'Online'));
+      el.title = state === 'checking' ? 'My AI is starting up. This can take up to a minute on the first visit.' : '';
     });
   }
 
@@ -302,8 +334,14 @@
   function updateStatus() {
     if (!window.AGUI) return;
     setStatus('checking');
-    window.AGUI.checkStatus().then(setStatus);
+    window.AGUI.checkStatus().then((s) => {
+      setStatus(s);
+      // Still asleep? Try once more a bit later.
+      if (s === 'offline') setTimeout(() => window.AGUI.checkStatus().then(setStatus), 20000);
+    });
   }
+  // Wake the AI as soon as the site opens, not when the chat is opened.
+  updateStatus();
 
   /* ---------- Open / close ---------- */
   function openChat() {
@@ -314,7 +352,6 @@
     if (mobile.matches) document.body.classList.add('chat-open-mobile');
 
     fitToKeyboard();
-    if (!greeted) updateStatus();
     if (!greeted) {
       greeted = true;
       const typing = addTyping();

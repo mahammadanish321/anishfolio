@@ -91,6 +91,7 @@
     const wrap = el('label', 'field');
     wrap.appendChild(el('span', null, label));
     const input = opts.multiline ? el('textarea') : el('input');
+    if (opts.placeholder) input.placeholder = opts.placeholder;
     if (!opts.multiline) input.type = opts.type || 'text';
     if (opts.code) input.className = 'code';
     input.value = obj[key] == null ? '' : obj[key];
@@ -173,6 +174,30 @@
       });
     }
     draw();
+
+    // Live preview of the mockup (same look as the website), refreshed as you edit.
+    const pv = el('div', 'mockup-preview');
+    pv.appendChild(el('p', 'screen-editor-title', 'Preview'));
+    const frame = el('iframe');
+    frame.title = 'Mockup preview';
+    frame.loading = 'lazy';
+    frame.src = 'mockup-preview.html?v=1';
+    pv.appendChild(frame);
+    box.appendChild(pv);
+    let ready = false;
+    let timer = null;
+    const send = () => {
+      if (!ready || !frame.contentWindow) return;
+      frame.contentWindow.postMessage({ type: 'mockup-preview', project: JSON.parse(JSON.stringify(p)) }, location.origin);
+    };
+    window.addEventListener('message', (e) => {
+      if (e.source === frame.contentWindow && e.data && e.data.type === 'mockup-preview-ready') { ready = true; send(); }
+    });
+    const later = () => { clearTimeout(timer); timer = setTimeout(send, 400); };
+    box.addEventListener('input', later);
+    box.addEventListener('change', later);
+    // image uploads / removals don't always fire input events
+    new MutationObserver(later).observe(box, { subtree: true, attributes: true, attributeFilter: ['src'] });
     return box;
   }
 
@@ -285,6 +310,7 @@
         const sum = el('summary');
         const label = el('span', 'item-label', opts.label(item) || 'Untitled');
         sum.append(el('span', 'item-num', String(i + 1).padStart(2, '0')), label);
+        if (opts.tag) { const t = opts.tag(item); if (t) sum.appendChild(el('span', 'tag item-tag', t)); }
         const body = el('div', 'item-body');
         opts.fields(item, body, (v) => { label.textContent = v || 'Untitled'; });
         const tools = el('div', 'item-tools');
@@ -513,12 +539,38 @@
       }));
       panel.appendChild(imageField(data.intro, 'photo', 'Profile photo'));
       data.resume = data.resume || { url: '' };
-      data.links = data.links || {};
-      panel.appendChild(el('h3', 'sub-title', 'Toolbar links'));
-      panel.appendChild(textField(data.links, 'linkedin', 'LinkedIn URL', { type: 'url', hint: 'Full link, e.g. https://www.linkedin.com/in/your-name. Leave empty to hide the button.' }));
-      panel.appendChild(textField(data.links, 'x', 'X (Twitter) URL', { type: 'url' }));
-      panel.appendChild(textField(data.links, 'github', 'GitHub URL', { type: 'url' }));
       panel.appendChild(textField(data.resume, 'url', 'Fallback resume link', { hint: 'Used only when the backend is offline. Manage resumes in the Resume tab.' }));
+    },
+
+    links(panel) {
+      data.links = data.links || {};
+      const L = data.links;
+      panel.appendChild(help('Your social profiles and contact details. They show on your profile page under "Find me online", and the chat can share them. Leave a field empty to hide it.'));
+      panel.appendChild(el('h3', 'sub-title', 'Toolbar (also shown as buttons on every page)'));
+      panel.appendChild(textField(L, 'linkedin', 'LinkedIn', { type: 'url', hint: 'Full link, e.g. https://www.linkedin.com/in/your-name' }));
+      panel.appendChild(textField(L, 'x', 'X (Twitter)', { type: 'url' }));
+      panel.appendChild(textField(L, 'github', 'GitHub', { type: 'url' }));
+      panel.appendChild(el('h3', 'sub-title', 'More profiles'));
+      SOCIALS.forEach(([k, label, ph]) => panel.appendChild(textField(L, k, label, { type: k === 'email' ? 'email' : 'url', placeholder: ph })));
+      panel.appendChild(el('h3', 'sub-title', 'Other links'));
+      panel.appendChild(help('Anything else: a portfolio, a community, a newsletter…'));
+      L.custom = Array.isArray(L.custom) ? L.custom : [];
+      const list = el('div', 'link-rows');
+      const draw = () => {
+        list.innerHTML = '';
+        L.custom.forEach((c, i) => {
+          const row = el('div', 'link-row');
+          const name = el('input'); name.type = 'text'; name.placeholder = 'Name, e.g. Kaggle'; name.value = c.label || '';
+          name.addEventListener('input', () => { c.label = name.value; markDirty(); });
+          const url = el('input'); url.type = 'url'; url.placeholder = 'https://…'; url.value = c.url || '';
+          url.addEventListener('input', () => { c.url = url.value; markDirty(); });
+          row.append(name, url, btn('Remove', () => { L.custom.splice(i, 1); markDirty(); draw(); }));
+          list.appendChild(row);
+        });
+      };
+      draw();
+      panel.appendChild(list);
+      panel.appendChild(btn('+ Add link', () => { L.custom.push({ label: '', url: '' }); markDirty(); draw(); }));
     },
 
     experience(panel) {
@@ -556,6 +608,7 @@
       panel.appendChild(listEditor(data.projects, {
         noun: 'project',
         label: (p) => p.title,
+        tag: (p) => (p.draft ? 'Draft' : ''),
         blank: () => ({ category: 'web', title: 'New project', description: '', mockup: 'laptop-phone', screens: {} }),
         fields: (p, body, setLabel) => {
           body.append(
@@ -567,6 +620,23 @@
               cb.checked = p.showOnHome !== false;
               cb.addEventListener('change', () => { p.showOnHome = cb.checked; markDirty(); });
               tog.append(cb, document.createTextNode(' Show on home page (always listed on the Projects page)'));
+              return tog;
+            })(),
+            (() => {
+              const tog = el('label', 'toggle show-home');
+              const cb = el('input');
+              cb.type = 'checkbox';
+              cb.checked = Boolean(p.draft);
+              cb.addEventListener('change', () => {
+                p.draft = cb.checked;
+                markDirty();
+                const sum = cb.closest('details') && cb.closest('details').querySelector('summary');
+                if (!sum) return;
+                let tag = sum.querySelector('.item-tag');
+                if (p.draft && !tag) { tag = el('span', 'tag item-tag', 'Draft'); sum.appendChild(tag); }
+                if (!p.draft && tag) tag.remove();
+              });
+              tog.append(cb, document.createTextNode(' Draft: only visible here in admin (hidden from the site and the chat)'));
               return tog;
             })(),
             selectField(p, 'category', 'Category', data.projectCategories.map((c) => ({ value: c.id, label: c.label }))),
@@ -758,8 +828,81 @@
   }
 
   // ---------- Meetings: requests from the chat (you reply by email) ----------
+  // ---------- Password: one or two login passwords ----------
+  async function passwordPanel(panel) {
+    panel.appendChild(help('Choose one or two passwords for logging in. Either one works. Your master password from the server settings always works too, as a backup if you forget these.'));
+    if (!loginGate(panel, 'password', 'Enter your admin password to change passwords.')) return;
+    const status = el('p', 'muted', 'Checking…');
+    panel.appendChild(status);
+    api('/api/auth/passwords').then((r) => (r.status === 401 ? null : r.json())).then((res) => {
+      if (!res) { token = ''; sessionStorage.removeItem(TOKEN_KEY); return open('password'); }
+      const d = res.data || {};
+      status.textContent = 'Now: ' + (d.password1 ? (d.password2 ? 'two passwords set.' : 'one password set.') : 'only the master password.');
+    }).catch(() => { status.textContent = 'Could not reach the backend.'; });
+
+    const form = el('form', 'pw-form');
+    const field = (label, name, auto, hint) => {
+      const w = el('label', 'field');
+      w.appendChild(el('span', null, label));
+      const i = el('input'); i.type = 'password'; i.name = name; i.autocomplete = auto; i.maxLength = 128;
+      w.appendChild(i);
+      if (hint) w.appendChild(el('small', 'hint', hint));
+      form.appendChild(w);
+      return i;
+    };
+    const cur = field('Current password', 'current', 'current-password', 'Any password that works today.');
+    const p1 = field('Password 1', 'p1', 'new-password', 'At least 8 characters.');
+    const p1b = field('Repeat password 1', 'p1b', 'new-password');
+    const two = el('label', 'toggle');
+    const twoCb = el('input'); twoCb.type = 'checkbox';
+    two.append(twoCb, document.createTextNode(' Use a second password'));
+    form.appendChild(two);
+    const box2 = el('div');
+    box2.hidden = true;
+    form.appendChild(box2);
+    const p2 = field('Password 2', 'p2', 'new-password', 'Must be different from password 1.');
+    const p2b = field('Repeat password 2', 'p2b', 'new-password');
+    box2.append(p2.closest('label'), p2b.closest('label'));
+    twoCb.addEventListener('change', () => { box2.hidden = !twoCb.checked; });
+    const show = el('label', 'toggle');
+    const showCb = el('input'); showCb.type = 'checkbox';
+    show.append(showCb, document.createTextNode(' Show passwords'));
+    showCb.addEventListener('change', () => form.querySelectorAll('input[type=password], input[data-pw]').forEach((i) => { i.dataset.pw = '1'; i.type = showCb.checked ? 'text' : 'password'; }));
+    form.appendChild(show);
+    const save = el('button', 'btn btn-primary', 'Save passwords'); save.type = 'submit';
+    const msg = el('p', 'muted');
+    form.append(save, msg);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.className = 'error';
+      if (p1.value.length < 8) { msg.textContent = 'Password 1 needs at least 8 characters.'; return; }
+      if (p1.value !== p1b.value) { msg.textContent = 'Password 1 and its repeat don’t match.'; return; }
+      if (twoCb.checked) {
+        if (p2.value.length < 8) { msg.textContent = 'Password 2 needs at least 8 characters.'; return; }
+        if (p2.value !== p2b.value) { msg.textContent = 'Password 2 and its repeat don’t match.'; return; }
+        if (p2.value === p1.value) { msg.textContent = 'The two passwords must be different.'; return; }
+      }
+      save.disabled = true;
+      msg.className = 'muted'; msg.textContent = 'Saving…';
+      try {
+        const r = await api('/api/auth/passwords', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword: cur.value, password1: p1.value, password2: twoCb.checked ? p2.value : '' }),
+        });
+        const res = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(res.error || 'Could not save.');
+        form.reset(); box2.hidden = true;
+        msg.className = 'success'; msg.textContent = (res.message || 'Saved') + '. Use it next time you log in.';
+        status.textContent = 'Now: ' + (twoCb.checked ? 'two passwords set.' : 'one password set.');
+      } catch (ex) {
+        msg.className = 'error'; msg.textContent = ex.message === 'Failed to fetch' ? 'Could not reach the backend.' : ex.message;
+      } finally { save.disabled = false; }
+    });
+    panel.appendChild(form);
+  }
+
   async function meetingsPanel(panel) {
-    panel.appendChild(help('Meeting requests visitors sent from the chat. You also get each one by email: just reply to it.'));
+    panel.appendChild(help('Requests visitors sent from the chat: meetings, job offers, freelance work, collaborations, questions and site feedback. You also get each one by email: just reply to it.'));
     if (!loginGate(panel, 'meetings', 'Enter your admin password to see meeting requests.')) return;
     const list = el('div', 'meet-list');
     panel.appendChild(list);
@@ -775,22 +918,48 @@
       return;
     }
     list.innerHTML = '';
-    if (!items.length) list.appendChild(el('p', 'muted', 'No meeting requests yet.'));
+    if (!items.length) list.appendChild(el('p', 'muted', 'No requests yet.'));
+    const KIND = { meeting: 'Meeting', job: 'Job offer', freelance: 'Freelance', collab: 'Collaboration', question: 'Question', feedback: 'Feedback' };
+    const FIELD = { company: 'Company', role: 'Role', type: 'Type', project: 'Project', budget: 'Budget', timeline: 'Timeline', idea: 'Idea', rating: 'Rating' };
+    // filter chips by type
+    const kinds = [...new Set(items.map((m) => m.kind || 'meeting'))];
+    if (kinds.length > 1) {
+      const bar = el('div', 'meet-filter');
+      let active = 'all';
+      const apply = () => {
+        bar.querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b.dataset.k === active));
+        list.querySelectorAll('.meet-row').forEach((r) => { r.hidden = active !== 'all' && r.dataset.kind !== active; });
+      };
+      ['all', ...kinds].forEach((k) => {
+        const n = k === 'all' ? items.length : items.filter((m) => (m.kind || 'meeting') === k).length;
+        const b = el('button', 'btn btn-sm', (k === 'all' ? 'All' : KIND[k] || k) + ' (' + n + ')');
+        b.type = 'button'; b.dataset.k = k;
+        b.addEventListener('click', () => { active = k; apply(); });
+        bar.appendChild(b);
+      });
+      list.appendChild(bar);
+      setTimeout(apply, 0);
+    }
     const fmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     const LABEL = { new: 'New', replied: 'Replied', done: 'Done' };
     items.forEach((m) => {
+      const kind = m.kind || 'meeting';
       const row = el('div', 'meet-row is-' + m.status);
+      row.dataset.kind = kind;
       const head = el('div', 'meet-row-head');
-      head.append(el('span', 'meet-row-name', m.name), el('span', 'meet-badge', LABEL[m.status] || m.status));
+      head.append(el('span', 'meet-row-name', m.name || 'Anonymous'), el('span', 'meet-kind is-' + kind, KIND[kind] || kind), el('span', 'meet-badge', LABEL[m.status] || m.status));
       row.appendChild(head);
-      row.appendChild(el('p', 'meet-row-line', '✉ ' + m.email));
-      row.appendChild(el('p', 'meet-row-line', '🕒 ' + m.availability));
+      if (m.email) row.appendChild(el('p', 'meet-row-line', 'Email: ' + m.email));
+      if (m.availability) row.appendChild(el('p', 'meet-row-line', 'Available: ' + m.availability));
+      Object.entries(m.details || {}).forEach(([k, v]) => { if (v) row.appendChild(el('p', 'meet-row-line', (FIELD[k] || k) + ': ' + v)); });
       if (m.message) row.appendChild(el('p', 'meet-row-msg', m.message));
       row.appendChild(el('p', 'meet-row-date', fmt.format(new Date(m.createdAt))));
       const tools = el('div', 'item-tools');
-      const reply = el('a', 'btn btn-sm btn-primary', 'Reply by email');
-      reply.href = 'mailto:' + encodeURIComponent(m.email) + '?subject=' + encodeURIComponent('Re: meeting request') + '&body=' + encodeURIComponent('Hi ' + m.name.split(' ')[0] + ',\n\nThanks for reaching out through my portfolio. ');
-      tools.appendChild(reply);
+      if (m.email) {
+        const reply = el('a', 'btn btn-sm btn-primary', 'Reply by email');
+        reply.href = 'mailto:' + encodeURIComponent(m.email) + '?subject=' + encodeURIComponent('Re: your ' + (KIND[kind] || 'request').toLowerCase() + ' via my portfolio') + '&body=' + encodeURIComponent('Hi ' + ((m.name || '').split(' ')[0] || 'there') + ',\n\nThanks for reaching out through my portfolio. ');
+        tools.appendChild(reply);
+      }
       const setStatus = (s) => async () => {
         const r = await api('/api/chatbot/meetings/' + m._id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: s }) });
         if (r.ok) open('meetings');
@@ -814,12 +983,36 @@
 
     if (!loginGate(box, 'chats', 'Enter your admin password to load the chat history.')) return;
 
+    // Summary email after each chat (on by default)
+    const digest = el('label', 'toggle digest-toggle');
+    const dcb = el('input'); dcb.type = 'checkbox'; dcb.checked = true; dcb.disabled = true;
+    const dnote = el('span', 'muted', '');
+    digest.append(dcb, document.createTextNode(' Email me a summary after each chat'), dnote);
+    box.before(digest);   // joins the Refresh row below
+    fetch(API + '/api/settings/chatDigest').then((r) => (r.ok ? r.json() : null)).then((res) => {
+      dcb.checked = !(res && res.data && res.data.value === 'off');
+    }).catch(() => {}).finally(() => { dcb.disabled = false; });
+    dcb.addEventListener('change', async () => {
+      dcb.disabled = true;
+      dnote.textContent = ' Saving…';
+      try {
+        const r = await api('/api/settings/chatDigest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ value: dcb.checked ? 'on' : 'off' }) });
+        if (!r.ok) throw new Error();
+        dnote.textContent = dcb.checked ? ' On' : ' Off';
+      } catch (e) {
+        dcb.checked = !dcb.checked;
+        dnote.textContent = ' Could not save';
+      } finally { dcb.disabled = false; }
+    });
+
     const list = el('div', 'chat-list');
     const view = el('div', 'chat-view');
     view.appendChild(el('p', 'muted', 'Pick a conversation.'));
     const tools = el('div', 'add-row');
     tools.appendChild(btn('↻ Refresh', () => open('chats')));
+    tools.classList.add('chats-bar');
     panel.insertBefore(tools, box);
+    if (digest.isConnected) tools.appendChild(digest);
     box.append(list, view);
     list.appendChild(el('p', 'muted', 'Loading…'));
 
@@ -896,18 +1089,33 @@
     };
   }
 
+  const SOCIALS = [
+    ['instagram', 'Instagram', 'https://instagram.com/…'],
+    ['youtube', 'YouTube', 'https://youtube.com/@…'],
+    ['facebook', 'Facebook', 'https://facebook.com/…'],
+    ['leetcode', 'LeetCode', 'https://leetcode.com/u/…'],
+    ['medium', 'Medium', 'https://medium.com/@…'],
+    ['devto', 'Dev.to', 'https://dev.to/…'],
+    ['discord', 'Discord', 'https://discord.gg/… or invite link'],
+    ['telegram', 'Telegram', 'https://t.me/…'],
+    ['website', 'Personal website', 'https://…'],
+    ['email', 'Contact email', 'you@email.com'],
+  ];
+
   // ---------- tabs ----------
   const FIXED_TABS = [
     { id: 'sections', label: 'Sections' },
     { id: 'intro', label: 'Intro', type: 'intro' },
+    { id: 'links', label: 'Links' },
     { id: 'experience', label: 'Experience', type: 'experience' },
     { id: 'projects', label: 'Projects', type: 'projects' },
     { id: 'vlogs', label: 'Vlog', type: 'vlog' },
     { id: 'blogs', label: 'Blog', type: 'blog' },
     { id: 'achievements', label: 'Achievements', type: 'achievements' },
     { id: 'resume', label: 'Resume' },
-    { id: 'meetings', label: 'Meetings' },
+    { id: 'meetings', label: 'Requests' },
     { id: 'chats', label: 'Chats' },
+    { id: 'password', label: 'Password' },
   ];
 
   function tabList() {
@@ -924,7 +1132,8 @@
   function buildTabs() {
     const nav = $('adminTabs');
     nav.innerHTML = '';
-    tabList().forEach((t) => {
+    // Hidden sections get no tab (turn them back on under Sections to edit them).
+    tabList().filter((t) => !t.hidden || t.id === current).forEach((t) => {
       const b = el('button', 'tab' + (t.id === current ? ' is-active' : '') + (t.hidden ? ' is-hidden-section' : ''));
       b.type = 'button';
       b.appendChild(el('span', null, t.label));
@@ -939,7 +1148,7 @@
     current = id;
     const panel = $('panel');
     panel.innerHTML = '';
-    let render = id === 'chats' ? chatsPanel : id === 'resume' ? resumePanel : id === 'meetings' ? meetingsPanel : panels[id];
+    let render = id === 'chats' ? chatsPanel : id === 'resume' ? resumePanel : id === 'meetings' ? meetingsPanel : id === 'password' ? passwordPanel : panels[id];
     if (!render && id.startsWith('sec:')) {
       const sec = data.sections.find((s) => 'sec:' + s.id === id);
       if (sec) render = customPanel(sec);
