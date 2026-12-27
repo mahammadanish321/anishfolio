@@ -149,6 +149,7 @@
     }
     const details = target.matches('details') ? target : target.querySelector('details');
     if (details) details.open = true;
+    if (target.expand) target.expand();     // collapsed project on the home page
     target.scrollIntoView({ behavior: 'smooth', block: itemId ? 'center' : 'start' });
     target.classList.remove('agent-focus');
     void target.offsetWidth;

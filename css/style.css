@@ -3706,3 +3706,13 @@ body.chat-open-mobile {
 .hire-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .hire-btn { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-size: 0.8rem; font-weight: 600; text-decoration: none; }
 .hire-btn-primary { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+/* Home projects: collapsible (first open, rest show only the title) */
+.project-toggle { cursor: pointer; display: flex; align-items: baseline; gap: 10px; }
+.project-toggle .project-name { flex: 1; }
+.project-chevron { width: 16px; height: 16px; flex-shrink: 0; align-self: center; color: var(--text-faint); transition: transform .2s ease; }
+.project:not(.is-collapsed) .project-chevron { transform: rotate(180deg); }
+.project.is-collapsed { grid-template-columns: 1fr; }
+.project.is-collapsed .project-desc,
+.project.is-collapsed > :not(.project-info) { display: none; }
+.project-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 4px; }

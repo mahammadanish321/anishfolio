@@ -12,7 +12,8 @@
   // DEV MODE (localhost only): no password, changes are kept in this browser
   // (localStorage) instead of the backend, images are stored inline.
   // It can never turn on for the live site, which is not served from localhost.
-  const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
+  // Password is always required (the old localhost no-password mode is off).
+  const DEV = false;
   const DEV_KEY = 'devContent';
   let openLast = false;      // open the item just added from the Sections panel
 
@@ -512,6 +513,11 @@
       }));
       panel.appendChild(imageField(data.intro, 'photo', 'Profile photo'));
       data.resume = data.resume || { url: '' };
+      data.links = data.links || {};
+      panel.appendChild(el('h3', 'sub-title', 'Toolbar links'));
+      panel.appendChild(textField(data.links, 'linkedin', 'LinkedIn URL', { type: 'url', hint: 'Full link, e.g. https://www.linkedin.com/in/your-name. Leave empty to hide the button.' }));
+      panel.appendChild(textField(data.links, 'x', 'X (Twitter) URL', { type: 'url' }));
+      panel.appendChild(textField(data.links, 'github', 'GitHub URL', { type: 'url' }));
       panel.appendChild(textField(data.resume, 'url', 'Fallback resume link', { hint: 'Used only when the backend is offline. Manage resumes in the Resume tab.' }));
     },
 
@@ -1030,9 +1036,9 @@
       };
       return enter();
     }
-    if (!token) return;
-    const r = await api('/api/auth/me').catch(() => null);
-    if (r && r.ok) enter();
-    else logout();
+    // Always ask for the password when the admin page is opened:
+    // forget any login from earlier in this tab.
+    token = '';
+    sessionStorage.removeItem(TOKEN_KEY);
   })();
 })();

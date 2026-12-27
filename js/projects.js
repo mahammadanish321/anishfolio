@@ -417,6 +417,29 @@ window.whenContent.then(function (SITE) {
       desc.append(more);
     }
     info.append(head, desc);
+
+    // Home page: first project open, the rest collapsed to their title.
+    if (!isSinglePage) {
+      head.classList.add('project-toggle');
+      head.setAttribute('role', 'button');
+      head.tabIndex = 0;
+      head.insertAdjacentHTML('beforeend',
+        '<svg class="project-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      const setOpen = (open) => {
+        article.classList.toggle('is-collapsed', !open);
+        head.setAttribute('aria-expanded', String(open));
+      };
+      setOpen(shownNo === 1);
+      article.expand = () => setOpen(true);
+      const flip = (e) => {
+        if (e.target.closest('a')) return;
+        setOpen(article.classList.contains('is-collapsed'));
+      };
+      head.addEventListener('click', flip);
+      head.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(e); }
+      });
+    }
     const visual = MOCKUPS[p.mockup] ? MOCKUPS[p.mockup](p) : (visuals[p.category] || visuals.web)(p);
     if (visual) {
       visual.setAttribute('aria-hidden', 'true');
@@ -458,6 +481,19 @@ window.whenContent.then(function (SITE) {
       subItem.appendChild(subLink);
       subList.appendChild(subItem);
     }
+  });
+
+  // Open a collapsed project when something links or scrolls to it.
+  function openFromHash() {
+    const t = location.hash && document.getElementById(location.hash.slice(1));
+    if (t && t.expand) t.expand();
+  }
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#project-"]');
+    const t = a && document.getElementById(a.getAttribute('href').slice(1));
+    if (t && t.expand) t.expand();
   });
 
   if (projectsLi && subWrap && subList) {

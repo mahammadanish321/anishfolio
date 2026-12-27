@@ -10,17 +10,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin.css?v=2">
 </head>
 <body>
   <!-- Login (password protected) -->
   <main class="login" id="loginView">
     <form class="login-card" id="loginForm" autocomplete="off">
       <a href="index.html" class="admin-back">← Back to portfolio</a>
-      <h1>Admin panel</h1>
-      <p class="muted">Enter your password to edit the website.</p>
+      <p class="login-kicker">Only Anish knows this one</p>
+      <h1 id="loginQuestion">What is my favourite tech stack?</h1>
+      <p class="muted">Hint: the answer is somewhere on my website. Look around.</p>
       <label class="field">
-        <span>Password</span>
+        <span>Your answer</span>
         <input type="password" id="loginPassword" required autocomplete="current-password">
       </label>
       <p class="error" id="loginError" role="alert"></p>
@@ -56,7 +57,26 @@
       ? 'http://localhost:5000'
       : 'https://anishfolio-backend.onrender.com';
   </script>
-  <script src="js/content.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/content.js?v=2"></script>
+  <script src="js/admin.js?v=2"></script>
+  <script>
+    // A different "trick question" each visit. It's only the heading: the password never changes.
+    (function () {
+      const q = [
+        'What is my favourite tech stack?',
+        'Which of my projects can fix the angle of a photo?',
+        'What was my hackathon team called?',
+        'Which project of mine helps you hunt for jobs?',
+        'Where in India am I based?',
+        'Which of my apps turns your phone into a PC remote?',
+        'What is my favourite project?',
+        'Which project of mine connects farmers directly to customers?',
+        'Which college am I studying at?',
+        'What did my team win at Smart India Hackathon?',
+      ];
+      const h = document.getElementById('loginQuestion');
+      if (h) h.textContent = q[Math.floor(Math.random() * q.length)];
+    })();
+  </script>
 </body>
 </html>

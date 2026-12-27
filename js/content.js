@@ -30,6 +30,13 @@
       url: 'assets/Document/Resume.pdf',   // PDF shown in the chat and the download button
     },
 
+    // Toolbar social links (edit in admin → Intro). Empty = button hidden.
+    links: {
+      linkedin: 'https://linkedin.com',
+      x: 'https://x.com',
+      github: 'https://github.com/mahammadanish',
+    },
+
     // Add jobs / internships from the admin panel (section hides while empty).
     experience: [],
 
@@ -313,8 +320,22 @@
 
   // Dev mode (localhost only): show what the admin panel saved in this browser.
   function devSaved() {
+    return null;   // dev override off: the site always shows the real saved content
+    // eslint-disable-next-line no-unreachable
     if (!['localhost', '127.0.0.1'].includes(location.hostname)) return null;
     try { return JSON.parse(localStorage.getItem('devContent') || 'null'); } catch (e) { return null; }
+  }
+
+  // Point the toolbar's LinkedIn / X / GitHub buttons at the saved links.
+  function applyLinks(links) {
+    const map = { linkedin: 'LinkedIn', x: 'X', github: 'GitHub' };
+    const run = () => Object.keys(map).forEach((k) => {
+      document.querySelectorAll('a.tool-btn[title="' + map[k] + '"]').forEach((a) => {
+        const url = String(links[k] || '').trim();
+        if (/^https?:\/\//i.test(url)) { a.href = url; a.hidden = false; } else { a.hidden = true; }
+      });
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   }
 
   // Active resume (picked in the admin panel). Falls back to the bundled PDF.
@@ -332,6 +353,7 @@
   window.whenContent = Promise.all([dev ? Promise.resolve(dev) : fetchSaved(), resumeFromApi()])
     .then(([saved, apiResume]) => {
       const site = merge(saved);
+      applyLinks(site.links || {});
       if (apiResume) {
         site.resume = { url: apiResume, download: apiResume + '?download=1' };
         document.querySelectorAll('a[href$="Resume.pdf"]').forEach((a) => { a.href = site.resume.download; });
