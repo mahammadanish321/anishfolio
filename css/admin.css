@@ -526,3 +526,7 @@ input:focus, select:focus, textarea:focus {
 .images-list { display: grid; gap: 10px; }
 .images-list-row { display: grid; gap: 6px; padding: 10px; border: 1px dashed var(--border); border-radius: 10px; }
 .images-list-row > .btn { justify-self: start; }
+
+.mode-switch { display: inline-flex; gap: 4px; padding: 4px; margin: 4px 0 10px; border: 1px solid var(--border); border-radius: 999px; }
+.mode-switch .btn { border: 0; border-radius: 999px; }
+.mode-switch .btn.is-on { background: var(--text); color: var(--bg); }

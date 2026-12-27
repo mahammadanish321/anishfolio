@@ -298,6 +298,25 @@
     return wrap;
   }
 
+  // Two-way choice (e.g. text or HTML); shows only the chosen fields.
+  function modeSwitch(obj, options, builders) {
+    const box = el('div', 'mode-box');
+    const bar = el('div', 'mode-switch');
+    const body = el('div', 'mode-body');
+    const draw = () => {
+      bar.innerHTML = '';
+      options.forEach(([v, label]) => {
+        const b = btn(label, () => { obj.mode = v; markDirty(); draw(); }, obj.mode === v ? 'is-on' : '');
+        bar.appendChild(b);
+      });
+      body.innerHTML = '';
+      builders[obj.mode]().forEach((n) => body.appendChild(n));
+    };
+    draw();
+    box.append(bar, body);
+    return box;
+  }
+
   // Array of short strings edited one per line.
   function linesField(obj, key, label, placeholder, hint) {
     const wrap = el('label', 'field');
@@ -612,20 +631,26 @@
 
     intro(panel) {
       panel.appendChild(help('Your short introduction at the top of the home page.'));
-      panel.appendChild(textField(data.intro, 'text', 'Intro text', {
-        multiline: true,
-        hint: 'Put words in [square brackets](u) to underline them, e.g. [open to work](u).',
+      const I = data.intro;
+      if (!I.mode) I.mode = I.html && !I.text ? 'html' : 'text';
+      panel.appendChild(modeSwitch(I, [['text', 'Write text'], ['html', 'Use HTML']], {
+        text: () => [textField(I, 'text', 'Intro text', { multiline: true, hint: 'Put words in [square brackets](u) to underline them, e.g. [open to work](u).' })],
+        html: () => [htmlField(I, 'html', 'Intro HTML', 'Replaces the intro text on the home page. Scripts are removed.')],
       }));
-      panel.appendChild(htmlField(data.intro, 'html', 'Extra HTML under the intro text (optional)', 'Shown on the home page right below your intro text. Links, lists, bold text, images, badges… Scripts are removed.'));
-      panel.appendChild(imageField(data.intro, 'photo', 'Profile photo'));
+      panel.appendChild(imageField(I, 'photo', 'Profile photo'));
 
       data.profile = data.profile || {};
       const P = data.profile;
+      if (!P.mode) P.mode = P.html ? 'html' : 'form';
       panel.appendChild(el('h3', 'sub-title', 'Full profile page'));
-      panel.appendChild(textField(P, 'summary', 'Main profile text', { multiline: true, placeholder: 'B.Tech student at … passionate about …', hint: 'The paragraph at the top of profile.html. Empty = keep the current one.' }));
-      panel.appendChild(linesField(P, 'skills', 'Skills & stack', 'One per line, e.g. JavaScript', 'Shown as tags. The chat also uses this list.'));
-      panel.appendChild(linesField(P, 'focus', 'Focus', 'One point per line', 'Shown as a bullet list.'));
-      panel.appendChild(htmlField(P, 'html', 'Extra HTML on the profile page (optional)', 'Any extra section: education, certifications, a table… Scripts are removed.'));
+      panel.appendChild(modeSwitch(P, [['form', 'Fill the form'], ['html', 'Build with HTML']], {
+        form: () => [
+          textField(P, 'summary', 'Main profile text', { multiline: true, placeholder: 'B.Tech student at … passionate about …', hint: 'The paragraph at the top of profile.html. Empty = keep the current one.' }),
+          linesField(P, 'skills', 'Skills & stack', 'One per line, e.g. JavaScript', 'Shown as tags. The chat also uses this list.'),
+          linesField(P, 'focus', 'Focus', 'One point per line', 'Shown as a bullet list.'),
+        ],
+        html: () => [htmlField(P, 'html', 'Profile page HTML', 'Builds the whole profile content (your "Find me online" links stay below it). Scripts are removed.')],
+      }));
       data.resume = data.resume || { url: '' };
       panel.appendChild(textField(data.resume, 'url', 'Fallback resume link', { hint: 'Used only when the backend is offline. Manage resumes in the Resume tab.' }));
     },

@@ -86,12 +86,15 @@
   // Saved text/photo from the admin panel
   window.whenContent.then((SITE) => {
     const intro = SITE.intro || {};
-    if (intro.text) el.innerHTML = render(intro.text);
     const old = document.querySelector('.intro-html');
     if (old) old.remove();
-    if (intro.html && window.siteUtil) {
-      const box = window.siteUtil.htmlBlock(intro.html, 'intro-html');
-      el.closest('.reveal-on-scroll').appendChild(box);
+    const htmlMode = intro.mode === 'html' || (!intro.mode && intro.html && !intro.text);
+    if (htmlMode && intro.html && window.siteUtil) {
+      el.hidden = true;
+      el.closest('.reveal-on-scroll').appendChild(window.siteUtil.htmlBlock(intro.html, 'intro-html'));
+    } else {
+      el.hidden = false;
+      if (intro.text) el.innerHTML = render(intro.text);
     }
     const img = document.querySelector('.intro-photo img');
     if (img && intro.photo) img.src = intro.photo;

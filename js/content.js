@@ -360,6 +360,11 @@
   // Profile page: summary, skills, focus and extra HTML from admin → Intro.
   function profileMain(P) {
     if (!P || !document.getElementById('profileSummary')) return;
+    const htmlMode = P.mode === 'html' || (!P.mode && P.html);
+    ['profileSummary', 'profileSkills', 'profileFocus'].forEach((id) => { document.getElementById(id).hidden = !!(htmlMode && P.html); });
+    const box0 = document.getElementById('profileHtml');
+    box0.innerHTML = '';
+    if (htmlMode) { if (P.html) box0.appendChild(window.siteUtil.htmlBlock(P.html, 'doc-block')); return; }
     const sum = document.getElementById('profileSummary');
     if (P.summary) sum.textContent = P.summary;
     const sk = document.getElementById('profileSkills');
@@ -372,9 +377,6 @@
       const ul = fo.querySelector('ul'); ul.innerHTML = '';
       P.focus.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
     }
-    const box = document.getElementById('profileHtml');
-    box.innerHTML = '';
-    if (P.html) box.appendChild(window.siteUtil.htmlBlock(P.html, 'doc-block'));
   }
 
   function profileLinks(links) {
