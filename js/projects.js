@@ -4,138 +4,13 @@
 //   desktop  → laptop only (desktopImage)
 //   backend  → terminal card with a code / API sample (code)
 //   ai       → input → prediction card with confidence bars (ai)
-// For now the list lives here; later the admin panel will provide it.
-(function () {
+// The list comes from js/content.js (editable in the admin panel).
+window.whenContent.then(function (SITE) {
   const list = document.getElementById('projectList');
   if (!list) return;
 
-  // Placeholder categories for the projects page; later editable from the admin panel.
-  const PROJECT_CATEGORIES = [
-    { id: 'web', label: 'Web Apps' },
-    { id: 'mobile', label: 'Mobile Apps' },
-    { id: 'desktop', label: 'Desktop Apps' },
-    { id: 'backend', label: 'Backend & APIs' },
-    { id: 'ai', label: 'AI & ML' },
-  ];
-
-  const PROJECTS = [
-    {
-      category: 'web',
-      title: 'AI Portfolio Chatbot',
-      description:
-        'A chat assistant built into this portfolio that answers questions about my work as if ' +
-        'you were talking to me. It runs on a Node.js and Express backend, keeps the conversation ' +
-        'in context, and stores my projects and details in MongoDB.',
-      desktopImage: '',   // e.g. 'assets/projects/chatbot-desktop.webp'
-      mobileImage: '',    // e.g. 'assets/projects/chatbot-mobile.webp'
-      docs: {
-        status: 'Live',
-        role: 'Full-Stack',
-        stack: ['HTML / CSS', 'Vanilla JS', 'Node.js', 'Express', 'MongoDB'],
-        prerequisites: ['Node.js 18+', 'MongoDB (local or Atlas)', 'Gemini API Key'],
-        repoUrl: 'https://github.com/mahammadanish/protfolio',
-        liveUrl: 'index.html',
-        overview: [
-          'Answers visitor questions about skills, projects, and availability in a conversational tone.',
-          'Maintains multi-turn conversation context through the Express backend API.',
-          'Stores portfolio profile, services, and project entries in MongoDB for dynamic updates.',
-          'Responsive drawer UI on desktop and full-screen sheet on mobile.',
-        ],
-        sections: [
-          {
-            heading: '1. Clone the repository',
-            text: 'Clone the project and move into the repository folder:',
-            code: 'git clone https://github.com/mahammadanish/protfolio.git\ncd protfolio',
-          },
-          {
-            heading: '2. Install backend dependencies',
-            text: 'Install the Node.js and Express server packages inside the backend directory:',
-            code: 'cd backend\nnpm install',
-          },
-          {
-            heading: '3. Configure environment variables',
-            text: 'Create a .env file in backend/ with your database URI and API key:',
-            code: 'PORT=5000\nMONGODB_URI=mongodb://localhost:27017/portfolio\nGEMINI_API_KEY=your_api_key_here',
-          },
-          {
-            heading: '4. Start the server & frontend',
-            text: 'Run the backend API server and serve the frontend directory locally:',
-            code: '# Start backend (from /backend)\nnpm start\n\n# Serve frontend (from /frontend)\nnpx serve -l 5510',
-          },
-          {
-            heading: '5. Project Structure',
-            text: 'Overview of the main frontend and backend files in the repository:',
-            code: 'protfolio/\n├── frontend/\n│   ├── index.html\n│   ├── projects.html\n│   ├── css/style.css\n│   └── js/\n│       ├── main.js\n│       ├── chat.js\n│       ├── services.js\n│       └── projects.js\n└── backend/\n    ├── index.js\n    └── src/\n        ├── controllers/\n        ├── models/\n        └── routes/',
-          },
-          {
-            heading: '6. Chat API Endpoint',
-            text: 'Send a user message and conversation history to receive a contextual reply:',
-            code: 'POST /api/chat\nContent-Type: application/json\n\n{\n  "message": "What projects have you built?",\n  "history": []\n}',
-          },
-          {
-            heading: '7. Production Deployment',
-            text: 'Deploy the backend as a Node web service (e.g. Render) and host the static frontend on any CDN or static host. Update window.API_BASE in index.html to point to your live backend URL.',
-            code: '# Build / health check\ncurl https://your-backend-url.onrender.com/api/health',
-          },
-          {
-            heading: '8. Notes & Troubleshooting',
-            text: 'Make sure MongoDB is running locally before starting the backend, and verify CORS allows your frontend origin when testing across different ports.',
-          },
-        ],
-      },
-    },
-    {
-      category: 'mobile',
-      title: 'Expense Tracker App',
-      description:
-        'A mobile-first app for logging daily spending in a couple of taps. It groups expenses ' +
-        'by category, shows a monthly summary, and works offline so nothing is lost on a bad connection.',
-      mobileImage: '',
-    },
-    {
-      category: 'desktop',
-      title: 'Admin Dashboard',
-      description:
-        'A desktop dashboard for managing content, users and analytics in one place, with ' +
-        'sortable tables, filters and charts. Built for wide screens where people do focused work.',
-      desktopImage: '',
-    },
-    {
-      category: 'backend',
-      title: 'Task Manager API',
-      description:
-        'A REST API for managing tasks and teams, with sign-up and login, role-based access and ' +
-        'pagination. Built with Node.js, Express and MongoDB, secured with JWT, and documented so ' +
-        'other developers can plug into it quickly.',
-      code:
-        '$ curl -X POST /api/tasks \\\n' +
-        '    -H "Authorization: Bearer <token>" \\\n' +
-        '    -d \'{"title": "Ship v2", "priority": "high"}\'\n\n' +
-        '201 Created\n' +
-        '{\n' +
-        '  "id": "66f1c2a9e4",\n' +
-        '  "title": "Ship v2",\n' +
-        '  "priority": "high",\n' +
-        '  "status": "todo"\n' +
-        '}',
-    },
-    {
-      category: 'ai',
-      title: 'Sentiment Classifier',
-      description:
-        'A machine-learning model that reads a product review and tells whether it is positive, ' +
-        'neutral or negative. Trained in Python with scikit-learn and served through a small API ' +
-        'so any app can call it.',
-      ai: {
-        input: '"Battery lasts all day and the screen is gorgeous."',
-        outputs: [
-          { label: 'Positive', value: 0.92 },
-          { label: 'Neutral', value: 0.06 },
-          { label: 'Negative', value: 0.02 },
-        ],
-      },
-    },
-  ];
+  const PROJECT_CATEGORIES = SITE.projectCategories || [];
+  const PROJECTS = SITE.projects || [];
 
   // ---------- helpers ----------
   function el(tag, className, text) {
@@ -208,7 +83,116 @@
     return box;
   }
 
-  // ---------- one visual per category ----------
+  // ---------- screens: image or live HTML ----------
+  // Virtual screen size each device's HTML is laid out at, then scaled to fit.
+  const VIRTUAL = { laptop: [1280, 800], phone: [390, 844], tablet: [1024, 768], browser: [1280, 760], monitor: [1600, 900], phone2: [390, 844], watch: [200, 240], image: [1200, 800] };
+  const fitObserver = 'ResizeObserver' in window
+    ? new ResizeObserver((entries) => entries.forEach((e) => {
+        const f = e.target.querySelector('.screen-frame');
+        if (f) f.style.transform = 'scale(' + (e.contentRect.width / Number(f.dataset.w)) + ')';
+      }))
+    : null;
+
+  function liveScreen(className, kind, html, title) {
+    const box = el('div', className + ' has-frame');
+    const [w, h] = VIRTUAL[kind];
+    const f = el('iframe', 'screen-frame');
+    // Sandboxed: scripts run, but it can't touch this site, cookies or storage.
+    f.setAttribute('sandbox', 'allow-scripts');
+    f.setAttribute('loading', 'lazy');
+    f.setAttribute('tabindex', '-1');
+    f.title = title;
+    f.dataset.w = w;
+    f.style.width = w + 'px';
+    f.style.height = h + 'px';
+    f.srcdoc = html;
+    box.appendChild(f);
+    if (fitObserver) fitObserver.observe(box);
+    return box;
+  }
+
+  // One device screen. Uses p.screens[kind] ({type:'image'|'html', image, html});
+  // falls back to the older desktopImage / mobileImage fields.
+  function deviceScreen(className, kind, p, fallback) {
+    const s = (p.screens && p.screens[kind]) || {};
+    if (s.type === 'html' && s.html) return liveScreen(className, kind, s.html, p.title + ' preview');
+    const legacy = kind === 'phone' ? p.mobileImage : (kind === 'phone2' || kind === 'watch') ? '' : p.desktopImage;
+    return screen(className, s.image || legacy, p.title + ' on ' + kind, fallback);
+  }
+
+  // Mockup chosen per project in the admin panel.
+  const MOCKUPS = {
+    'laptop-phone'(p) {
+      const wrap = el('div', 'devices');
+      const laptop = el('div', 'laptop');
+      laptop.append(deviceScreen('laptop-screen', 'laptop', p, mockDashboard()), el('div', 'laptop-base'));
+      const phone = el('div', 'phone');
+      phone.appendChild(deviceScreen('phone-screen', 'phone', p, mockList()));
+      wrap.append(laptop, phone);
+      return wrap;
+    },
+    laptop(p) {
+      const wrap = el('div', 'devices devices--laptop');
+      const laptop = el('div', 'laptop');
+      laptop.append(deviceScreen('laptop-screen', 'laptop', p, mockDashboard()), el('div', 'laptop-base'));
+      wrap.appendChild(laptop);
+      return wrap;
+    },
+    phone(p) {
+      const wrap = el('div', 'devices devices--phone');
+      const phone = el('div', 'phone');
+      phone.appendChild(deviceScreen('phone-screen', 'phone', p, mockList()));
+      wrap.appendChild(phone);
+      return wrap;
+    },
+    tablet(p) {
+      const tablet = el('div', 'tablet');
+      const s = (p.screens && p.screens.tablet) || {};
+      if (!s.image && !(s.type === 'html' && s.html) && p.ai) return visuals.ai(p);
+      tablet.appendChild(deviceScreen('tablet-screen', 'tablet', p, mockDashboard()));
+      return tablet;
+    },
+    terminal(p) { return visuals.backend(p); },
+    none() { return null; },
+    browser(p) {
+      const win = el('div', 'mk-browser');
+      const bar = el('div', 'mk-browser-bar');
+      bar.append(el('span'), el('span'), el('span'), el('div', 'mk-browser-url', (p.docs && p.docs.liveUrl || '').replace(/^https?:\/\//, '') || p.title));
+      win.append(bar, deviceScreen('mk-browser-screen', 'browser', p, mockDashboard()));
+      return win;
+    },
+    monitor(p) {
+      const wrap = el('div', 'mk-monitor');
+      wrap.append(deviceScreen('mk-monitor-screen', 'monitor', p, mockDashboard()), el('div', 'mk-monitor-neck'), el('div', 'mk-monitor-foot'));
+      return wrap;
+    },
+    'two-phones'(p) {
+      const wrap = el('div', 'mk-pair');
+      ['phone', 'phone2'].forEach((k) => {
+        const ph = el('div', 'phone mk-phone');
+        ph.appendChild(deviceScreen('phone-screen', k, p, mockList()));
+        wrap.appendChild(ph);
+      });
+      return wrap;
+    },
+    'tablet-phone'(p) {
+      const wrap = el('div', 'mk-tabphone');
+      const tab = el('div', 'tablet');
+      tab.appendChild(deviceScreen('tablet-screen', 'tablet', p, mockDashboard()));
+      const ph = el('div', 'phone mk-phone');
+      ph.appendChild(deviceScreen('phone-screen', 'phone', p, mockList()));
+      wrap.append(tab, ph);
+      return wrap;
+    },
+    watch(p) {
+      const wrap = el('div', 'mk-watch');
+      wrap.append(el('div', 'mk-watch-band'), deviceScreen('mk-watch-screen', 'watch', p, mockList()), el('div', 'mk-watch-band'));
+      return wrap;
+    },
+    image(p) { return deviceScreen('mk-image', 'image', p, mockDashboard()); },
+  };
+
+  // ---------- one visual per category (older projects without a mockup) ----------
   const visuals = {
     web(p) {
       const wrap = el('div', 'devices');
@@ -221,7 +205,9 @@
       phone.appendChild(screen('phone-screen', p.mobileImage, p.title + ' on mobile', mockChat([
         ['Hi! 👋'], ['Open to work?', true], ['Yes!'],
       ])));
-      wrap.append(laptop, phone);
+      // Only show the phone when there's a real mobile screenshot (or no image at all)
+      if (p.mobileImage || !p.desktopImage) wrap.append(laptop, phone);
+      else { wrap.classList.add('devices-solo'); wrap.append(laptop); }
       return wrap;
     },
 
@@ -397,13 +383,18 @@
     return wrap;
   }
 
+  // Home shows only projects ticked "Show on home page" in the admin panel;
+  // projects.html shows them all. Ids keep the full-list number.
+  let shownNo = 0;
   PROJECTS.forEach((p, i) => {
+    if (!isSinglePage && p.showOnHome === false) return;
+    shownNo += 1;
     const article = el('article', 'project project--' + p.category);
     article.id = 'project-' + (i + 1);
     const info = el('div', 'project-info');
     const head = el('header', 'project-head');
     if (!isSinglePage) {
-      const num = el('span', 'project-num', roman(i + 1) + '.');
+      const num = el('span', 'project-num', roman(shownNo) + '.');
       num.setAttribute('aria-hidden', 'true');
       head.append(num);
     }
@@ -426,9 +417,14 @@
       desc.append(more);
     }
     info.append(head, desc);
-    const visual = (visuals[p.category] || visuals.web)(p);
-    visual.setAttribute('aria-hidden', 'true');
-    article.append(info, visual);
+    const visual = MOCKUPS[p.mockup] ? MOCKUPS[p.mockup](p) : (visuals[p.category] || visuals.web)(p);
+    if (visual) {
+      visual.setAttribute('aria-hidden', 'true');
+      article.append(info, visual);
+    } else {
+      article.classList.add('project--novisual');   // "No mockup": text uses full width
+      article.append(info);
+    }
     if (isSinglePage) {
       if (p.docs) article.appendChild(buildDocs(p.docs));
       const pager = el('nav', 'doc-pager');
@@ -583,4 +579,4 @@
       : (articles[0] ? articles[0].id : '');
     if (initialId) showProject(initialId);
   }
-})();
+});

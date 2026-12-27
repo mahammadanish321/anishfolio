@@ -16,7 +16,10 @@
 
   const mobile = window.matchMedia('(max-width: 860px)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const sessionId = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now());
+  // One chat session per visit (kept across pages in this browser tab)
+  const sessionId = sessionStorage.getItem('chatSessionId') ||
+    ((crypto.randomUUID && crypto.randomUUID()) || 'sess-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+  sessionStorage.setItem('chatSessionId', sessionId);
   let greeted = false;
   let busy = false;
 
@@ -48,6 +51,91 @@
   /* ---------- Messages ---------- */
   const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
+  // When the answer points to my email: quick "Email me" + "Copy" buttons.
+  const EMAIL = 'anish130905@gmail.com';
+  function addEmailCard() {
+    const card = document.createElement('div');
+    card.className = 'email-card';
+    const label = document.createElement('span');
+    label.className = 'email-card-addr';
+    label.textContent = EMAIL;
+    const mail = document.createElement('a');
+    mail.className = 'email-btn email-btn-primary';
+    mail.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Hi Anish — from your portfolio');
+    mail.textContent = 'Email me';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'email-btn';
+    copy.textContent = 'Copy';
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(EMAIL);
+      } catch (e) {
+        const t = document.createElement('textarea');
+        t.value = EMAIL;
+        document.body.appendChild(t);
+        t.select();
+        document.execCommand('copy');
+        t.remove();
+      }
+      copy.textContent = 'Copied ✓';
+      setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
+    });
+    const actions = document.createElement('div');
+    actions.className = 'email-card-actions';
+    actions.append(mail, copy);
+    card.append(label, actions);
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap is-bot is-ui';
+    wrap.appendChild(card);
+    messages.appendChild(wrap);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  // 👍 / 👎 under an answer (saved to the session; visible in admin → Chats)
+  function addFeedback(wrap, question, answer) {
+    const bar = document.createElement('div');
+    bar.className = 'msg-feedback';
+    [['up', 'Helpful', '<path d="M7 10v11M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 21H7"/>'],
+     ['down', 'Not helpful', '<path d="M17 14V3M17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.3-7A2 2 0 0 1 6.3 3H17"/>']].forEach(([rating, label, path]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'fb-btn';
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+      b.addEventListener('click', () => {
+        bar.querySelectorAll('.fb-btn').forEach((x) => x.classList.toggle('is-on', x === b));
+        if (!window.API_BASE) return;
+        fetch(window.API_BASE + '/api/chatbot/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId, question: question.slice(0, 500), answer: answer.slice(0, 600), rating }),
+        }).catch(() => {});
+      });
+      bar.appendChild(b);
+    });
+    wrap.appendChild(bar);
+  }
+
+  // Follow-up question buttons after an answer
+  function addFollowUps(list) {
+    messages.querySelectorAll('.chat-followups').forEach((x) => x.remove());
+    if (!list || !list.length) return;
+    const row = document.createElement('div');
+    row.className = 'chat-followups';
+    list.forEach((q) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip chip-follow';
+      b.textContent = q;
+      b.addEventListener('click', () => ask(q));
+      row.appendChild(b);
+    });
+    messages.appendChild(row);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
   function addMessage(text, who) {
     const wrap = document.createElement('div');
     wrap.className = 'msg-wrap ' + (who === 'user' ? 'is-user' : 'is-bot');
@@ -78,35 +166,143 @@
     return el;
   }
 
+  // Save each question + answer to the session (admin panel → Chats)
+  function saveExchange(question, answers) {
+    if (!window.API_BASE) return;
+    const msgs = [{ role: 'user', content: question.slice(0, 2000) }];
+    if (answers.length) msgs.push({ role: 'assistant', content: answers.join('\n').slice(0, 2000) });
+    fetch(window.API_BASE + '/api/chatbot/log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, messages: msgs }),
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  // Site facts for the agent (AG-UI RunAgentInput.context). Text only, no images.
+  let SITE = null;
+  if (window.whenContent) window.whenContent.then((x) => { SITE = x; });
+  function siteContext() {
+    if (!SITE) return [];
+    const strip = (o) => JSON.parse(JSON.stringify(o, (k, v) => (/image|photo|thumbnail|cover|video|imageUrl/i.test(k) ? undefined : v)));
+    const value = JSON.stringify(strip({
+      intro: SITE.intro, experience: SITE.experience, projects: SITE.projects,
+      achievements: SITE.achievements, blogs: (SITE.blogs || []).map((b) => ({ title: b.title, excerpt: b.excerpt })),
+      vlogs: SITE.vlogs, sections: (SITE.sections || []).filter((x) => x.type === 'custom'),
+    }));
+    return value.length < 60000 ? [{ description: 'site_content', value }] : [];
+  }
+
+  // Conversation sent to the agent (AG-UI RunAgentInput.messages)
+  const history = [];
+  const threadId = 'thread_' + sessionId;
+
   async function ask(question) {
     if (busy || !question.trim()) return;
     busy = true;
     sendBtn.disabled = true;
     suggestions.hidden = true;
+    messages.querySelectorAll('.chat-followups').forEach((x) => x.remove());
     addMessage(question, 'user');
-    const typing = addTyping();
+    history.push({ id: 'u' + Date.now(), role: 'user', content: question.slice(0, 1000) });
+    let typing = addTyping();
 
-    let answer;
+    const logged = [];           // what the visitor saw, for the admin chat history
+    let bubble = null;           // bot message being streamed
+    let text = '';
+    let followUps = [];
+    const toolArgs = {};         // toolCallId -> { name, args }
+
+    function dropTyping() { if (typing) { typing.remove(); typing = null; } }
+
     try {
-      const resp = await fetch(window.API_BASE + '/api/chatbot/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, sessionId }),
-      });
-      const data = await resp.json();
-      answer = data.answer || data.error;
+      const input = { threadId, runId: 'run_' + Date.now(), messages: history.slice(-12), tools: [], context: [] };
+      for await (const ev of window.AGUI.run(input)) {
+        switch (ev.type) {
+          case 'TEXT_MESSAGE_START':
+            dropTyping();
+            bubble = addMessage('', 'bot');
+            text = '';
+            break;
+          case 'TEXT_MESSAGE_CONTENT':
+            if (!bubble) { dropTyping(); bubble = addMessage('', 'bot'); }
+            text += ev.delta || '';
+            bubble.querySelector('.msg').textContent = text;
+            messages.scrollTop = messages.scrollHeight;
+            break;
+          case 'TEXT_MESSAGE_END':
+            if (text) {
+              history.push({ id: ev.messageId, role: 'assistant', content: text });
+              logged.push(text);
+              if (bubble) addFeedback(bubble, question, text);
+            }
+            if (/anish130905@gmail\.com/i.test(text)) addEmailCard();
+            bubble = null;
+            break;
+          case 'TOOL_CALL_START':
+            toolArgs[ev.toolCallId] = { name: ev.toolCallName, args: '' };
+            break;
+          case 'TOOL_CALL_ARGS':
+            if (toolArgs[ev.toolCallId]) toolArgs[ev.toolCallId].args += ev.delta || '';
+            break;
+          case 'TOOL_CALL_END': {
+            const call = toolArgs[ev.toolCallId];
+            if (!call) break;
+            let args = {};
+            try { args = JSON.parse(call.args || '{}'); } catch (e) { /* ignore */ }
+            dropTyping();
+            const ui = window.AGUI.renderTool(call.name, args);
+            logged.push('[Showed ' + call.name.replace('show_', '').replace('_', ' ') + (args.indexes ? ' #' + args.indexes.join(',') : '') + ' cards]');
+            if (ui) {
+              const wrap = document.createElement('div');
+              wrap.className = 'msg-wrap is-bot is-ui';
+              wrap.appendChild(ui);
+              messages.appendChild(wrap);
+              messages.scrollTop = messages.scrollHeight;
+            }
+            break;
+          }
+          case 'CUSTOM':
+            if (ev.name === 'suggestions' && Array.isArray(ev.value)) followUps = ev.value.map(String).slice(0, 3);
+            break;
+          case 'RUN_ERROR':
+            dropTyping();
+            addMessage(ev.message || 'Something went wrong.', 'bot');
+            logged.push(ev.message || 'Something went wrong.');
+            break;
+        }
+      }
     } catch (err) {
-      answer = null;
+      dropTyping();
+      addMessage('I can’t reach my brain right now. Try again in a moment.', 'bot');
     }
 
-    typing.remove();
-    addMessage(
-      answer || 'I can’t reach my brain right now. Try again in a moment.',
-      'bot'
-    );
+    dropTyping();
+    addFollowUps(followUps);
+    saveExchange(question, logged);
     busy = false;
     sendBtn.disabled = false;
     if (!mobile.matches) input.focus();
+  }
+
+  /* ---------- Online / offline dot (is the AI reachable?) ---------- */
+  function setStatus(state) {
+    document.querySelectorAll('.online-status').forEach((el) => {
+      el.classList.toggle('is-offline', state === 'offline');
+      el.classList.toggle('is-checking', state === 'checking');
+      const dot = el.querySelector('.status-dot');
+      el.textContent = '';
+      if (dot) el.appendChild(dot);
+      el.appendChild(document.createTextNode(state === 'offline' ? 'Offline' : state === 'checking' ? 'Connecting…' : 'Online'));
+    });
+  }
+
+  window.addEventListener('ai-status', (e) => setStatus(e.detail));
+
+  function updateStatus() {
+    if (!window.AGUI) return;
+    setStatus('checking');
+    window.AGUI.checkStatus().then(setStatus);
   }
 
   /* ---------- Open / close ---------- */
@@ -118,6 +314,7 @@
     if (mobile.matches) document.body.classList.add('chat-open-mobile');
 
     fitToKeyboard();
+    if (!greeted) updateStatus();
     if (!greeted) {
       greeted = true;
       const typing = addTyping();
@@ -137,7 +334,8 @@
     document.body.classList.remove('chat-open-mobile');
     (document.activeElement === document.body || panel.contains(document.activeElement)) && fab.focus();
     runTeaser();
-  }
+  }  window.closeChat = closeChat;   // used by chat cards ("View on page" on phones)
+
 
   if (toggle) {
     toggle.addEventListener('click', () => {
@@ -172,9 +370,9 @@
   }
   input.addEventListener('input', autosize);
 
-  // Desktop: Enter sends, Shift+Enter new line. Phones: Enter is a new line, the button sends.
+  // Enter sends (phones too: the keyboard shows "send"). Shift+Enter = new line.
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !mobile.matches && !e.isComposing) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
       form.requestSubmit();
     }
@@ -204,6 +402,49 @@
   if (vv) {
     vv.addEventListener('resize', fitToKeyboard);
     vv.addEventListener('scroll', fitToKeyboard);
+  }
+
+  /* ---------- Voice input (browsers with speech recognition) ---------- */
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Speech) {
+    const mic = document.createElement('button');
+    mic.type = 'button';
+    mic.className = 'chat-mic';
+    mic.setAttribute('aria-label', 'Speak your question');
+    mic.title = 'Speak';
+    mic.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+    form.insertBefore(mic, sendBtn);
+    let rec = null;
+    mic.addEventListener('click', () => {
+      if (rec) { rec.stop(); return; }
+      rec = new Speech();
+      rec.lang = navigator.language || 'en-US';
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      const before = input.value ? input.value.trim() + ' ' : '';
+      let finalText = '';
+      mic.classList.add('is-listening');
+      mic.setAttribute('aria-label', 'Stop listening');
+      rec.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+          else interim += e.results[i][0].transcript;
+        }
+        input.value = (before + finalText + interim).slice(0, 500);
+        input.dispatchEvent(new Event('input'));
+      };
+      const done = () => {
+        mic.classList.remove('is-listening');
+        mic.setAttribute('aria-label', 'Speak your question');
+        rec = null;
+        // send what was said
+        if (finalText.trim()) form.requestSubmit();
+      };
+      rec.onend = done;
+      rec.onerror = () => { finalText = ''; };
+      try { rec.start(); } catch (e) { done(); }
+    });
   }
 
   suggestions.addEventListener('click', (e) => {

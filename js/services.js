@@ -1,4 +1,4 @@
-// Services statement: text comes from the admin settings (services_text),
+// Intro statement: text and photo come from js/content.js (admin panel),
 // with [word](...) markup turned into underlined words.
 (function () {
   const el = document.getElementById('servicesText');
@@ -6,10 +6,8 @@
 
   // Intro text: a short self-introduction. [word](x) = underlined.
   const DEFAULT_TEXT =
-    "Hi, I'm Anish — a [full-stack developer](u) and Computer Science student " +
-    'who builds [fast, reliable](u) web apps that people [enjoy using.](u) ' +
-    'I work across the whole stack, from clean interfaces to the APIs and databases behind them, ' +
-    "mostly with JavaScript, Node.js and MongoDB. Right now I'm [open to work.](u)";
+    "Hi, I'm Anish — a B.Tech student at Gargi Memorial Institute of Technology with a passion for " +
+    '[full-stack development](u) and [artificial intelligence](u).';
 
   function escapeHtml(str) {
     return str.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,20 +28,6 @@
         '</svg>' +
       '</a>'
     );
-  }
-
-  async function load() {
-    let text = DEFAULT_TEXT;
-    try {
-      const resp = await fetch(window.API_BASE + '/api/settings/services_text');
-      if (resp.ok) {
-        const data = await resp.json();
-        text = (data.data && data.data.value) || data.value || DEFAULT_TEXT;
-      }
-    } catch (err) {
-      // Backend unreachable: keep the default sentence.
-    }
-    el.innerHTML = render(text);
   }
 
   // Show the default right away so the section is never empty, then refresh from the backend.
@@ -98,6 +82,15 @@
       if (w !== lastW) { lastW = w; fit(); }
     }).observe(intro);
   }
+
+  // Saved text/photo from the admin panel
+  window.whenContent.then((SITE) => {
+    const intro = SITE.intro || {};
+    if (intro.text) el.innerHTML = render(intro.text);
+    const img = document.querySelector('.intro-photo img');
+    if (img && intro.photo) img.src = intro.photo;
+    fit();
+  });
 
   // Reveal with the blur-in animation when the section scrolls into view.
   const section = el.closest('.reveal-on-scroll');

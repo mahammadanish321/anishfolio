@@ -39,7 +39,7 @@
       </p>
 
       <div class="sidebar-tools" role="toolbar" aria-label="Quick tools">
-        <a href="assets/Document" download="Mahammad-Anish-Resume" class="tool-btn" title="Download Resume / CV" aria-label="Download Resume or CV">
+        <a href="assets/Document/Resume.pdf" download="Mahammad-Anish-Resume" class="tool-btn" title="Download Resume / CV" aria-label="Download Resume or CV">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 2a1 1 0 0 1 1 1v9.59l2.3-2.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.42L11 12.59V3a1 1 0 0 1 1-1zm-7 15a1 1 0 0 1 1 1v2h12v-2a1 1 0 1 1 2 0v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a1 1 0 0 1 1-1z"/>
           </svg>
@@ -53,8 +53,9 @@
           </svg>
         </button>
         <button type="button" class="tool-btn" data-demo="share" title="Copy page link" aria-label="Copy page link">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M10.59 13.41a1 1 0 0 1 0-1.41l3.54-3.54a3 3 0 1 1 4.24 4.24l-2.12 2.12a3 3 0 0 1-4.24 0 1 1 0 1 1 1.41-1.41 1 1 0 0 0 1.42 0l2.12-2.12a1 1 0 1 0-1.42-1.42L12 13.41a1 1 0 0 1-1.41 0zm2.82-2.82a1 1 0 0 1 0 1.41l-3.54 3.54a3 3 0 1 1-4.24-4.24l2.12-2.12a3 3 0 0 1 4.24 0 1 1 0 1 1-1.41 1.41 1 1 0 0 0-1.42 0l-2.12 2.12a1 1 0 1 0 1.42 1.42L12 10.59a1 1 0 0 1 1.41 0z"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/>
+            <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>
           </svg>
         </button>
         <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" class="tool-btn" title="LinkedIn" aria-label="LinkedIn">
@@ -94,7 +95,8 @@
         <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
 
         <div class="chat-suggestions" id="chatSuggestions">
-          <button type="button" class="chip">What do you build?</button>
+          <button type="button" class="chip">Show me your resume</button>
+          <button type="button" class="chip">What are your skills?</button>
           <button type="button" class="chip">Show me your projects</button>
           <button type="button" class="chip">Are you open to work?</button>
         </div>
@@ -131,6 +133,8 @@
       ? 'http://localhost:5000'
       : 'https://anishfolio-backend.onrender.com';
   </script>
+  <script src="js/content.js"></script>
+  <script src="js/agui.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/tools.js"></script>
   <script src="js/projects.js"></script>

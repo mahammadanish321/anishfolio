@@ -1,5 +1,6 @@
 // Highlight the roadmap point for the section currently in view.
-(function () {
+// Waits for sections.js to build the roadmap from the saved content.
+window.whenContent.then(function () {
   const links = Array.from(document.querySelectorAll('.roadmap-link'));
   const sections = links
     .map((link) => document.querySelector(link.getAttribute('href')))
@@ -50,4 +51,4 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   update();
-})();
+});

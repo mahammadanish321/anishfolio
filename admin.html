@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fbf8f1">
+  <title>Admin — Mahammad Anish</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <!-- Login (password protected) -->
+  <main class="login" id="loginView">
+    <form class="login-card" id="loginForm" autocomplete="off">
+      <a href="index.html" class="admin-back">← Back to portfolio</a>
+      <h1>Admin panel</h1>
+      <p class="muted">Enter your password to edit the website.</p>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" id="loginPassword" required autocomplete="current-password">
+      </label>
+      <p class="error" id="loginError" role="alert"></p>
+      <button type="submit" class="btn btn-primary" id="loginBtn">Log in</button>
+    </form>
+  </main>
+
+  <!-- Editor -->
+  <div class="admin" id="adminView" hidden>
+    <aside class="admin-nav">
+      <div class="admin-brand">
+        <p class="admin-title">Admin</p>
+        <a href="index.html" class="admin-back" id="adminBack">← Back to portfolio</a>
+      </div>
+      <nav id="adminTabs" aria-label="Edit sections"></nav>
+      <button type="button" class="btn btn-ghost" id="logoutBtn">Log out</button>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-bar">
+        <h1 id="panelTitle">Sections</h1>
+        <div class="admin-bar-actions">
+          <span class="save-state" id="saveState" aria-live="polite"></span>
+          <button type="button" class="btn btn-primary" id="saveBtn" disabled>Save changes</button>
+        </div>
+      </header>
+      <div id="panel" class="panel"></div>
+    </main>
+  </div>
+
+  <script>
+    window.API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? 'http://localhost:5000'
+      : 'https://anishfolio-backend.onrender.com';
+  </script>
+  <script src="js/content.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
