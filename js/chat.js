@@ -53,18 +53,26 @@
 
   // When the answer points to my email: quick "Email me" + "Copy" buttons.
   const EMAIL = 'anish130905@gmail.com';
-  // Make https:// links in a finished reply clickable (built with DOM nodes, never HTML).
+  // Light formatting for a finished reply, built with DOM nodes (never HTML):
+  // **bold**, clickable https:// links, and "- " / "* " bullets as plain dots.
   function linkify(msg, text) {
-    if (!msg || !/https?:\/\//.test(text)) return;
+    if (!msg) return;
+    const clean = text.replace(/^[ \t]*[*-][ \t]+/gm, '• ').replace(/^#{1,6}[ \t]+/gm, '');
+    if (!/\*\*|https?:\/\/|__/.test(clean) && clean === text) return;
     msg.textContent = '';
-    text.split(/(https?:\/\/[^\s<>"')]+)/).forEach((part, i) => {
-      if (i % 2) {
-        const url = part.replace(/[.,!?;:]+$/, '');
-        const a = document.createElement('a');
-        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = url;
-        msg.appendChild(a);
-        if (url.length < part.length) msg.appendChild(document.createTextNode(part.slice(url.length)));
-      } else if (part) msg.appendChild(document.createTextNode(part));
+    clean.split(/(\*\*[^*\n]+\*\*|__[^_\n]+__)/).forEach((chunk) => {
+      const bold = /^(\*\*|__).+\1$/.test(chunk);
+      const target = bold ? msg.appendChild(document.createElement('strong')) : msg;
+      const body = bold ? chunk.slice(2, -2) : chunk.replace(/\*\*/g, '');
+      body.split(/(https?:\/\/[^\s<>"')]+)/).forEach((part, i) => {
+        if (i % 2) {
+          const url = part.replace(/[.,!?;:]+$/, '');
+          const a = document.createElement('a');
+          a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = url;
+          target.appendChild(a);
+          if (url.length < part.length) target.appendChild(document.createTextNode(part.slice(url.length)));
+        } else if (part) target.appendChild(document.createTextNode(part));
+      });
     });
   }
 
@@ -251,7 +259,7 @@
           case 'TEXT_MESSAGE_CONTENT':
             if (!bubble) { dropTyping(); bubble = addMessage('', 'bot'); replyWrap = bubble; }
             text += ev.delta || '';
-            bubble.querySelector('.msg').textContent = text;
+            bubble.querySelector('.msg').textContent = text.replace(/\*\*/g, '');
             messages.scrollTop = messages.scrollHeight;
             break;
           case 'TEXT_MESSAGE_END':

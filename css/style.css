@@ -3932,3 +3932,4 @@ main.is-streaming img { animation: streamFade .9s ease both; }
 .doc-link:hover { border-color: var(--text); }
 .msg-bot a { color: inherit; text-decoration: underline; word-break: break-all; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.msg-bot strong { font-weight: 700; }
