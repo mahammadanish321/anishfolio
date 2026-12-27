@@ -113,14 +113,14 @@
     if (msg) {
       card.classList.add('is-inline');
       msg.appendChild(card);
-      messages.scrollTop = messages.scrollHeight;
+      scrollChat();
       return;
     }
     const wrap = document.createElement('div');
     wrap.className = 'msg-wrap is-bot is-ui';
     wrap.appendChild(card);
     messages.appendChild(wrap);
-    messages.scrollTop = messages.scrollHeight;
+    scrollChat();
   }
 
   // 👍 / 👎 under an answer (saved to the session; visible in admin → Chats)
@@ -164,7 +164,7 @@
       row.appendChild(b);
     });
     messages.appendChild(row);
-    messages.scrollTop = messages.scrollHeight;
+    scrollChat();
   }
 
   function addMessage(text, who) {
@@ -183,7 +183,7 @@
 
     wrap.append(el, time);
     messages.appendChild(wrap);
-    messages.scrollTop = messages.scrollHeight;
+    scrollChat();
     return wrap;
   }
 
@@ -193,7 +193,7 @@
     el.setAttribute('aria-label', 'Anish is typing');
     el.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
     messages.appendChild(el);
-    messages.scrollTop = messages.scrollHeight;
+    scrollChat();
     return el;
   }
 
@@ -250,7 +250,21 @@
     // place it after the first answer's follow-up chips
     const chips = messages.querySelector('.chat-followups');
     messages.insertBefore(wrap, chips ? chips.nextSibling : afterWrap.nextSibling);
-    messages.scrollTop = messages.scrollHeight;
+    scrollChat();
+  }
+
+  // Follow new messages, but never push the start of the current answer out of
+  // view: when an answer + its cards/forms are taller than the chat, stay at the
+  // top of the answer and let the visitor scroll down to the rest.
+  var activeReply = null;   // var: scrollChat may run before this line
+  function scrollChat() {
+    const bottom = messages.scrollHeight - messages.clientHeight;
+    if (activeReply && activeReply.isConnected) {
+      const top = activeReply.getBoundingClientRect().top - messages.getBoundingClientRect().top + messages.scrollTop - 8;
+      messages.scrollTop = Math.min(bottom, top);
+      return;
+    }
+    messages.scrollTop = bottom;
   }
 
   function saveExchange(question, answers) {
@@ -289,6 +303,7 @@
     sendBtn.disabled = true;
     suggestions.hidden = true;
     messages.querySelectorAll('.chat-followups').forEach((x) => x.remove());
+    activeReply = null;
     addMessage(question, 'user');
     history.push({ id: 'u' + Date.now(), role: 'user', content: question.slice(0, 1000) });
     let typing = addTyping();
@@ -311,13 +326,14 @@
             dropTyping();
             bubble = addMessage('', 'bot');
             replyWrap = bubble;
+            activeReply = bubble;
             text = '';
             break;
           case 'TEXT_MESSAGE_CONTENT':
-            if (!bubble) { dropTyping(); bubble = addMessage('', 'bot'); replyWrap = bubble; }
+            if (!bubble) { dropTyping(); bubble = addMessage('', 'bot'); replyWrap = bubble; activeReply = bubble; }
             text += ev.delta || '';
             bubble.querySelector('.msg').textContent = text.replace(/\*\*/g, '');
-            messages.scrollTop = messages.scrollHeight;
+            scrollChat();
             break;
           case 'TEXT_MESSAGE_END':
             if (text) {
@@ -354,7 +370,7 @@
                 wrap.appendChild(ui);
                 messages.appendChild(wrap);
               }
-              messages.scrollTop = messages.scrollHeight;
+              scrollChat();
             }
             break;
           }
@@ -500,7 +516,7 @@
     }
     panel.style.top = vv.offsetTop + 'px';
     panel.style.height = vv.height + 'px';
-    messages.scrollTop = messages.scrollHeight;
+    scrollChat();
   }
   if (vv) {
     vv.addEventListener('resize', fitToKeyboard);

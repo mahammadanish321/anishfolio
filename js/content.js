@@ -334,12 +334,20 @@
   }
 
   // Point the toolbar's LinkedIn / X / GitHub buttons at the saved links.
+  // A profile link counts only if it has a path (bare "https://x.com" is a placeholder).
+  window.isRealLink = function (url, key) {
+    const v = String(url || '').trim();
+    if (key === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    if (key === 'website' || key === 'custom') return /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(v);
+    try { const u = new URL(v); return /^https?:$/.test(u.protocol) && u.pathname.replace(/\/+$/, '').length > 0; } catch (e) { return false; }
+  };
+
   function applyLinks(links) {
     const map = { linkedin: 'LinkedIn', x: 'X', github: 'GitHub' };
     const run = () => Object.keys(map).forEach((k) => {
       document.querySelectorAll('a.tool-btn[title="' + map[k] + '"]').forEach((a) => {
         const url = String(links[k] || '').trim();
-        if (/^https?:\/\//i.test(url)) { a.href = url; a.hidden = false; } else { a.hidden = true; }
+        if (window.isRealLink(url, k)) { a.href = url; a.hidden = false; } else { a.hidden = true; }
       });
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
@@ -360,8 +368,8 @@
       items.forEach(([label, url, k]) => {
         if (!label || !url) return;
         let href = url;
-        if (k === 'email') { if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url)) return; href = 'mailto:' + url; }
-        else if (!/^https?:\/\//i.test(url)) return;
+        if (!window.isRealLink(url, k)) return;
+        if (k === 'email') href = 'mailto:' + url;
         const a = document.createElement('a');
         a.className = 'doc-link';
         a.href = href;

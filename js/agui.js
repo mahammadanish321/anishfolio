@@ -560,6 +560,49 @@
       return wrap;
     },
 
+    // One social profile / contact link: name, handle, Open + Copy. Never shows a fake link.
+    show_link(args) {
+      const L = (SITE && SITE.links) || {};
+      const NAMES = { linkedin: 'LinkedIn', x: 'X (Twitter)', github: 'GitHub', instagram: 'Instagram', youtube: 'YouTube', facebook: 'Facebook', leetcode: 'LeetCode', medium: 'Medium', devto: 'Dev.to', discord: 'Discord', telegram: 'Telegram', website: 'Website', email: 'Email' };
+      let key = String(args.platform || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (key === 'twitter') key = 'x';
+      let label = NAMES[key];
+      let url = L[key];
+      const m = /^custom(\d+)$/.exec(key);
+      if (m) { const c = (L.custom || [])[+m[1]]; if (c) { label = c.label; url = c.url; } }
+      if (!label || !window.isRealLink(url, m ? 'custom' : key)) return null;
+      url = String(url).trim();
+      const isEmail = key === 'email';
+      let handle = url;
+      if (!isEmail) {
+        try { const u = new URL(url); handle = (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/+$/, ''); } catch (e) { /* keep url */ }
+      }
+      const wrap = cardShell();
+      const card = el('div', 'link-card');
+      const top = el('div', 'link-card-top');
+      top.append(el('span', 'link-card-badge', label.slice(0, 2).toUpperCase()));
+      const txt = el('div', 'link-card-txt');
+      txt.append(el('span', 'link-card-name', label), el('span', 'link-card-handle', handle));
+      top.appendChild(txt);
+      const actions = el('div', 'link-card-actions');
+      const open = el('a', 'email-btn email-btn-primary', isEmail ? 'Send email' : 'Open profile');
+      open.href = isEmail ? 'mailto:' + url : url;
+      if (!isEmail) { open.target = '_blank'; open.rel = 'noopener noreferrer'; }
+      const copy = el('button', 'email-btn', isEmail ? 'Copy email' : 'Copy link');
+      copy.type = 'button';
+      copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(url); } catch (e) {
+          const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+        }
+        copy.textContent = 'Copied ✓';
+        setTimeout(() => { copy.textContent = isEmail ? 'Copy email' : 'Copy link'; }, 1800);
+      });
+      actions.append(open, copy);
+      card.append(top, actions);
+      wrap.appendChild(card);
+      return wrap;
+    },
+
     open_section(args) {
       const id = String(args.section || '').toLowerCase().replace(/[^a-z-]/g, '');
       const sectionId = id === 'intro' ? 'home' : id;

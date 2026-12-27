@@ -3944,3 +3944,12 @@ main.is-streaming img { animation: streamFade .9s ease both; }
 .about-actions { display: flex; gap: 8px; margin-top: 2px; }
 .about-send { padding: 7px 16px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
 .about-skip { padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); font: inherit; font-size: 0.84rem; cursor: pointer; }
+
+/* chat: social link card */
+.link-card { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.link-card-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.link-card-badge { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 0.78rem; font-weight: 700; }
+.link-card-txt { display: grid; min-width: 0; }
+.link-card-name { font-weight: 700; font-size: 0.92rem; }
+.link-card-handle { font-size: 0.8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
