@@ -3973,3 +3973,6 @@ main.is-streaming img { animation: streamFade .9s ease both; }
 .achievement-media.is-gallery, .achievement-media.is-gallery:has(img) { display: flex; gap: 10px; aspect-ratio: auto; height: auto; overflow-x: auto; scroll-snap-type: x mandatory; border: 0; background: transparent; border-radius: 0; padding-bottom: 6px; }
 .achievement-media.is-gallery img { flex: 0 0 auto; width: 85%; max-width: 480px; height: auto; aspect-ratio: 16 / 10; scroll-snap-align: start; object-fit: cover; border-radius: 14px; border: 1px solid var(--border); }
 .doc-cards { margin-bottom: 18px; }
+
+.custom-html-frame { display: block; width: 100%; min-height: 300px; border: 0; border-radius: 14px; background: transparent; margin-top: 8px; }
+#profileHtml .custom-html-frame { border-top: 0; padding-top: 0; }

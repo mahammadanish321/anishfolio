@@ -361,7 +361,7 @@
   function profileMain(P) {
     if (!P || !document.getElementById('profileSummary')) return;
     const htmlMode = P.mode === 'html' || (!P.mode && P.html);
-    ['profileSummary', 'profileSkills', 'profileFocus'].forEach((id) => { document.getElementById(id).hidden = !!(htmlMode && P.html); });
+    ['profileSummary', 'profileSkills', 'profileFocus'].forEach((id) => { document.getElementById(id).style.display = (htmlMode && P.html) ? 'none' : ''; });
     const box0 = document.getElementById('profileHtml');
     box0.innerHTML = '';
     if (htmlMode) { if (P.html) box0.appendChild(window.siteUtil.htmlBlock(P.html, 'doc-block')); return; }
@@ -608,10 +608,29 @@
     return frag;
   }
   function htmlBlock(html, className) {
+    if (/<(!doctype|html|head|body|style)\b/i.test(String(html || ''))) return htmlFrame(html, className);
     const box = document.createElement('div');
     box.className = 'custom-html ' + (className || '');
     box.appendChild(safeHTML(html));
     return box;
+  }
+
+  // Whole HTML page: shown in a sandboxed frame (no scripts) that grows to fit.
+  function htmlFrame(html, className) {
+    const f = document.createElement('iframe');
+    f.className = 'custom-html-frame ' + (className || '');
+    f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    f.setAttribute('title', 'Profile');
+    f.setAttribute('loading', 'lazy');
+    const clean = String(html).replace(/<script[\s\S]*?<\/script>/gi, '');
+    f.srcdoc = clean.replace(/<head([^>]*)>/i, '<head$1><base target="_blank">') + (/<head/i.test(clean) ? '' : '<base target="_blank">');
+    const fit = () => { try { const d = f.contentDocument; if (d && d.documentElement) f.style.height = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0) + 'px'; } catch (e) { /* ignore */ } };
+    f.addEventListener('load', () => {
+      fit();
+      try { new ResizeObserver(fit).observe(f.contentDocument.documentElement); } catch (e) { /* ignore */ }
+      [300, 1000, 2500].forEach((t) => setTimeout(fit, t));
+    });
+    return f;
   }
 
   window.siteUtil = { el, imageBox, renderBlocks, safeHTML, htmlBlock };
