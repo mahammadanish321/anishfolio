@@ -82,13 +82,16 @@
 
       const body = el('div', 'ach-body');
       body.appendChild(el('p', 'achievement-desc', item.description));
-      if (item.imageUrl) {
-        const media = el('div', 'achievement-media');
-        const img = document.createElement('img');
-        img.src = item.imageUrl;
-        img.alt = item.title;
-        img.loading = 'lazy';
-        media.appendChild(img);
+      const pics = [item.imageUrl].concat(Array.isArray(item.images) ? item.images : []).filter((x) => typeof x === 'string' && x.trim());
+      if (pics.length) {
+        const media = el('div', 'achievement-media' + (pics.length > 1 ? ' is-gallery' : ''));
+        pics.forEach((src, n) => {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = item.title + (pics.length > 1 ? ' (photo ' + (n + 1) + ')' : '');
+          img.loading = 'lazy';
+          media.appendChild(img);
+        });
         body.appendChild(media);
       }
 

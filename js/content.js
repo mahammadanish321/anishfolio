@@ -357,6 +357,26 @@
   const LINK_NAMES = { linkedin: 'LinkedIn', x: 'X (Twitter)', github: 'GitHub', instagram: 'Instagram', youtube: 'YouTube',
     facebook: 'Facebook', leetcode: 'LeetCode', medium: 'Medium', devto: 'Dev.to', discord: 'Discord', telegram: 'Telegram',
     website: 'Website', email: 'Email' };
+  // Profile page: summary, skills, focus and extra HTML from admin → Intro.
+  function profileMain(P) {
+    if (!P || !document.getElementById('profileSummary')) return;
+    const sum = document.getElementById('profileSummary');
+    if (P.summary) sum.textContent = P.summary;
+    const sk = document.getElementById('profileSkills');
+    if (Array.isArray(P.skills) && P.skills.length) {
+      const tags = sk.querySelector('.doc-tags'); tags.innerHTML = '';
+      P.skills.forEach((t) => { const s = document.createElement('span'); s.className = 'doc-tag'; s.textContent = t; tags.appendChild(s); });
+    }
+    const fo = document.getElementById('profileFocus');
+    if (Array.isArray(P.focus) && P.focus.length) {
+      const ul = fo.querySelector('ul'); ul.innerHTML = '';
+      P.focus.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+    }
+    const box = document.getElementById('profileHtml');
+    box.innerHTML = '';
+    if (P.html) box.appendChild(window.siteUtil.htmlBlock(P.html, 'doc-block'));
+  }
+
   function profileLinks(links) {
     const run = () => {
       const box = document.getElementById('profileLinks');
@@ -401,6 +421,7 @@
       if (Array.isArray(site.projects)) site.projects = site.projects.filter((p) => p && !p.draft);
       applyLinks(site.links || {});
       profileLinks(site.links || {});
+      profileMain(site.profile);
       if (apiResume) {
         site.resume = { url: apiResume, download: apiResume + '?download=1' };
         document.querySelectorAll('a[href$="Resume.pdf"]').forEach((a) => { a.href = site.resume.download; });
@@ -566,5 +587,30 @@
     });
   }
 
-  window.siteUtil = { el, imageBox, renderBlocks };
+  // Admin-written HTML, cleaned: no scripts, frames, forms or event handlers.
+  function safeHTML(html) {
+    const doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+    doc.querySelectorAll('script,iframe,object,embed,link,meta,base,form,input,button,textarea,select,frame,frameset,noscript,template').forEach((n) => n.remove());
+    doc.querySelectorAll('*').forEach((n) => {
+      [...n.attributes].forEach((a) => {
+        const name = a.name.toLowerCase();
+        const val = a.value.replace(/[\s\u0000-\u001f]/g, '').toLowerCase();
+        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') n.removeAttribute(a.name);
+        else if (/^(href|src|xlink:href|action|poster|background)$/.test(name) && /^(javascript|vbscript|data:text)/.test(val)) n.removeAttribute(a.name);
+        else if (name === 'style' && /expression|javascript:|url\(\s*['"]?\s*javascript/i.test(a.value)) n.removeAttribute(a.name);
+      });
+      if (n.tagName === 'A' && n.getAttribute('href')) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer'); }
+    });
+    const frag = document.createDocumentFragment();
+    [...doc.body.firstChild.childNodes].forEach((c) => frag.appendChild(document.importNode(c, true)));
+    return frag;
+  }
+  function htmlBlock(html, className) {
+    const box = document.createElement('div');
+    box.className = 'custom-html ' + (className || '');
+    box.appendChild(safeHTML(html));
+    return box;
+  }
+
+  window.siteUtil = { el, imageBox, renderBlocks, safeHTML, htmlBlock };
 })();

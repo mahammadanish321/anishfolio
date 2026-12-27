@@ -298,6 +298,85 @@
     return wrap;
   }
 
+  // Array of short strings edited one per line.
+  function linesField(obj, key, label, placeholder, hint) {
+    const wrap = el('label', 'field');
+    wrap.appendChild(el('span', null, label));
+    const ta = el('textarea');
+    ta.rows = 5;
+    ta.placeholder = placeholder || '';
+    ta.value = (Array.isArray(obj[key]) ? obj[key] : []).join('\n');
+    ta.addEventListener('input', () => { obj[key] = ta.value.split('\n').map((x) => x.trim()).filter(Boolean); markDirty(); });
+    wrap.append(ta, el('small', null, hint || ''));
+    return wrap;
+  }
+
+  // Raw HTML box (cleaned when shown on the site).
+  function htmlField(obj, key, label, hint) {
+    const wrap = el('label', 'field');
+    wrap.appendChild(el('span', null, label));
+    const ta = el('textarea', 'code');
+    ta.rows = 6;
+    ta.placeholder = '<p>Hello <b>world</b></p>';
+    ta.value = obj[key] || '';
+    ta.addEventListener('input', () => { obj[key] = ta.value; markDirty(); });
+    wrap.append(ta, el('small', null, hint || ''));
+    return wrap;
+  }
+
+  // Several images under one key (array of urls). imageField writes arr[j] directly.
+  function imagesList(obj, key, label) {
+    obj[key] = Array.isArray(obj[key]) ? obj[key] : [];
+    const box = el('div', 'field');
+    box.appendChild(el('span', null, label));
+    const rows = el('div', 'images-list');
+    const draw = () => {
+      rows.innerHTML = '';
+      obj[key].forEach((src, j) => {
+        const r = el('div', 'images-list-row');
+        r.append(imageField(obj[key], j, 'Photo ' + (j + 2)), btn('Delete this photo', () => { obj[key].splice(j, 1); markDirty(); draw(); }, 'btn-danger'));
+        rows.appendChild(r);
+      });
+      rows.appendChild(btn('+ Add another photo', () => { obj[key].push(''); markDirty(); draw(); }));
+    };
+    draw();
+    box.appendChild(rows);
+    return box;
+  }
+
+  // Project details page: paste JSON in any shape (with or without a "docs"
+  // wrapper, e.g. straight from ChatGPT) or plain HTML.
+  function docsField(p) {
+    const wrap = el('label', 'field');
+    wrap.appendChild(el('span', null, 'Details page (JSON or HTML)'));
+    const ta = el('textarea', 'code');
+    ta.rows = 14;
+    const d = p.docs;
+    ta.value = !d ? '' : (Object.keys(d).length === 1 && typeof d.html === 'string') ? d.html : JSON.stringify(d, null, 2);
+    const HINT = 'Paste any JSON (overview, features, stack, steps, links… any shape) or HTML. Both are shown neatly on the project page.';
+    const msg = el('small', null, HINT);
+    const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? 'var(--danger)' : ''; };
+    ta.addEventListener('input', () => {
+      let v = ta.value.trim();
+      if (!v) { delete p.docs; say(HINT); markDirty(); return; }
+      v = v.replace(/^```[a-z]*\s*/i, '').replace(/```$/, '').trim();   // pasted code fences
+      if (v.startsWith('<')) { p.docs = { html: v }; say('HTML detected ✓ (scripts and forms are removed for safety)'); markDirty(); return; }
+      try {
+        let j = JSON.parse(v);
+        if (j && typeof j === 'object' && !Array.isArray(j) && j.docs && typeof j.docs === 'object' && Object.keys(j).length === 1) j = j.docs;
+        if (Array.isArray(j)) j = { sections: j };
+        if (!j || typeof j !== 'object') throw new Error('x');
+        p.docs = j;
+        say('JSON detected ✓ (' + Object.keys(j).length + ' parts)');
+        markDirty();
+      } catch (e) {
+        say('Not valid JSON yet (or start with < for HTML). Fix it before saving.', true);
+      }
+    });
+    wrap.append(ta, msg);
+    return wrap;
+  }
+
   // ---------- list editor: add / remove / reorder items ----------
   function listEditor(arr, opts) {
     const box = el('div');
@@ -537,7 +616,16 @@
         multiline: true,
         hint: 'Put words in [square brackets](u) to underline them, e.g. [open to work](u).',
       }));
+      panel.appendChild(htmlField(data.intro, 'html', 'Extra HTML under the intro text (optional)', 'Shown on the home page right below your intro text. Links, lists, bold text, images, badges… Scripts are removed.'));
       panel.appendChild(imageField(data.intro, 'photo', 'Profile photo'));
+
+      data.profile = data.profile || {};
+      const P = data.profile;
+      panel.appendChild(el('h3', 'sub-title', 'Full profile page'));
+      panel.appendChild(textField(P, 'summary', 'Main profile text', { multiline: true, placeholder: 'B.Tech student at … passionate about …', hint: 'The paragraph at the top of profile.html. Empty = keep the current one.' }));
+      panel.appendChild(linesField(P, 'skills', 'Skills & stack', 'One per line, e.g. JavaScript', 'Shown as tags. The chat also uses this list.'));
+      panel.appendChild(linesField(P, 'focus', 'Focus', 'One point per line', 'Shown as a bullet list.'));
+      panel.appendChild(htmlField(P, 'html', 'Extra HTML on the profile page (optional)', 'Any extra section: education, certifications, a table… Scripts are removed.'));
       data.resume = data.resume || { url: '' };
       panel.appendChild(textField(data.resume, 'url', 'Fallback resume link', { hint: 'Used only when the backend is offline. Manage resumes in the Resume tab.' }));
     },
@@ -642,8 +730,7 @@
             selectField(p, 'category', 'Category', data.projectCategories.map((c) => ({ value: c.id, label: c.label }))),
             textField(p, 'description', 'Description', { multiline: true }),
             mockupEditor(p),
-            jsonField(p, ['docs'], 'Details page (JSON)',
-              'Status, dates (role), stack, liveUrl, repoUrl, overview list, setup sections.')
+            docsField(p)
           );
         },
       }));
@@ -689,7 +776,7 @@
     },
 
     achievements(panel) {
-      panel.appendChild(help('Awards, certificates and milestones. The photo shows when an achievement is opened.'));
+      panel.appendChild(help('Awards, certificates and milestones. The photos show when an achievement is opened.'));
       panel.appendChild(listEditor(data.achievements, {
         noun: 'achievement',
         label: (a) => a.title,
@@ -699,7 +786,8 @@
             textField(a, 'title', 'Title', { onInput: setLabel }),
             textField(a, 'eventDate', 'Date', { type: 'date' }),
             textField(a, 'description', 'Description', { multiline: true }),
-            imageField(a, 'imageUrl', 'Photo (optional)')
+            imageField(a, 'imageUrl', 'Photo (optional)'),
+            imagesList(a, 'images', 'More photos (optional)')
           );
         },
       }));

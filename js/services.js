@@ -87,6 +87,12 @@
   window.whenContent.then((SITE) => {
     const intro = SITE.intro || {};
     if (intro.text) el.innerHTML = render(intro.text);
+    const old = document.querySelector('.intro-html');
+    if (old) old.remove();
+    if (intro.html && window.siteUtil) {
+      const box = window.siteUtil.htmlBlock(intro.html, 'intro-html');
+      el.closest('.reveal-on-scroll').appendChild(box);
+    }
     const img = document.querySelector('.intro-photo img');
     if (img && intro.photo) img.src = intro.photo;
     fit();

@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=24">
+  <link rel="stylesheet" href="css/style.css?v=25">
   <script>document.documentElement.classList.add("content-loading")</script>
   <style>html.content-loading main,html.content-loading .roadmap{visibility:hidden}</style>
   <!-- seo:start -->
@@ -137,10 +137,10 @@
         <p class="section-kicker">Full Profile</p>
         <h1 class="section-title">Mahammad Anish</h1>
         <div class="project-docs" style="margin-top: 28px; border-top: 0; padding-top: 0;">
-          <p class="project-desc" style="margin-top: 0;">
+          <p class="project-desc" id="profileSummary" style="margin-top: 0;">
             B.Tech student at Gargi Memorial Institute of Technology, passionate about full-stack development and artificial intelligence. I build projects for fun, turning ideas into practical tools.
           </p>
-          <section class="doc-block">
+          <section class="doc-block" id="profileSkills">
             <h2 class="doc-heading">Skills &amp; Stack</h2>
             <div class="doc-tags">
               <span class="doc-tag">JavaScript</span>
@@ -151,7 +151,7 @@
               <span class="doc-tag">REST APIs</span>
             </div>
           </section>
-          <section class="doc-block">
+          <section class="doc-block" id="profileFocus">
             <h2 class="doc-heading">Focus</h2>
             <ul class="doc-list">
               <li>Building clean, responsive frontend interfaces with minimal editorial typography.</li>
@@ -159,6 +159,7 @@
               <li>Integrating AI assistants and interactive developer tools into web products.</li>
             </ul>
           </section>
+          <div id="profileHtml"></div>
           <section class="doc-block" id="profileLinks" hidden>
             <h2 class="doc-heading">Find me online</h2>
             <div class="doc-links"></div>
@@ -173,9 +174,9 @@
       ? 'http://localhost:5000'
       : 'https://anishfolio-backend.onrender.com';
   </script>
-  <script src="js/content.js?v=24"></script>
-  <script src="js/agui.js?v=24"></script>
-  <script src="js/chat.js?v=24"></script>
-  <script src="js/tools.js?v=24"></script>
+  <script src="js/content.js?v=25"></script>
+  <script src="js/agui.js?v=25"></script>
+  <script src="js/chat.js?v=25"></script>
+  <script src="js/tools.js?v=25"></script>
 </body>
 </html>

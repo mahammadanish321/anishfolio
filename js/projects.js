@@ -320,7 +320,7 @@ window.whenContent.then(function (SITE) {
   function buildDocs(docs) {
     const wrap = el('div', 'project-docs');
 
-    if (docs.stack?.length || docs.repoUrl || docs.liveUrl || docs.status || docs.role) {
+    if ((Array.isArray(docs.stack) && docs.stack.length) || docs.repoUrl || docs.liveUrl || docs.status || docs.role) {
       const meta = el('div', 'doc-meta');
       const left = el('div', 'doc-meta-left');
       if (docs.status || docs.role) {
@@ -328,7 +328,7 @@ window.whenContent.then(function (SITE) {
         infoLine.textContent = [docs.status, docs.role].filter(Boolean).join(' · ');
         left.appendChild(infoLine);
       }
-      if (docs.stack?.length) {
+      if (Array.isArray(docs.stack) && docs.stack.length) {
         const tags = el('div', 'doc-tags');
         docs.stack.forEach((t) => tags.appendChild(el('span', 'doc-tag', t)));
         left.appendChild(tags);
@@ -353,7 +353,7 @@ window.whenContent.then(function (SITE) {
       wrap.appendChild(meta);
     }
 
-    if (docs.prerequisites?.length) {
+    if (Array.isArray(docs.prerequisites) && docs.prerequisites.length) {
       const block = el('section', 'doc-block');
       block.appendChild(el('h4', 'doc-heading', 'Prerequisites'));
       const line = el('p', 'doc-step-text', docs.prerequisites.join(' · '));
@@ -361,16 +361,17 @@ window.whenContent.then(function (SITE) {
       wrap.appendChild(block);
     }
 
-    if (docs.overview?.length) {
+    if (typeof docs.overview === 'string') docs.overview = [docs.overview];
+    if (Array.isArray(docs.overview) && docs.overview.length) {
       const block = el('section', 'doc-block');
-      block.appendChild(el('h4', 'doc-heading', 'Key Features'));
+      block.appendChild(el('h4', 'doc-heading', docs.features ? 'Overview' : 'Key Features'));
       const ul = el('ul', 'doc-list');
       docs.overview.forEach((item) => ul.appendChild(el('li', null, item)));
       block.appendChild(ul);
       wrap.appendChild(block);
     }
 
-    if (docs.sections?.length) {
+    if (Array.isArray(docs.sections) && docs.sections.length) {
       const block = el('section', 'doc-block');
       block.appendChild(el('h4', 'doc-heading', 'Installation & Setup'));
       docs.sections.forEach((sec) => {
@@ -396,6 +397,69 @@ window.whenContent.then(function (SITE) {
       });
       wrap.appendChild(block);
     }
+
+
+    // Anything else in the JSON (any shape a GPT gives), shown neatly.
+    const KNOWN = ['status', 'role', 'stack', 'liveUrl', 'repoUrl', 'prerequisites', 'overview', 'sections', 'html'];
+    const nice = (k) => String(k).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\bai ml\b/i, 'AI / ML').replace(/^./, (c) => c.toUpperCase());
+    const isUrl = (v) => typeof v === 'string' && /^https?:\/\/\S+$/.test(v.trim());
+    const linkEl = (label, url) => { const a = el('a', 'doc-link', label); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+    function value(v) {
+      if (v == null || v === '') return null;
+      if (typeof v !== 'object') return isUrl(v) ? linkEl(String(v).replace(/^https?:\/\/(www\.)?/, ''), v) : el('p', 'doc-step-text', String(v));
+      if (Array.isArray(v)) {
+        if (!v.length) return null;
+        if (v.every((x) => typeof x !== 'object')) {
+          const short = v.every((x) => String(x).length <= 28);
+          if (short) { const tags = el('div', 'doc-tags'); v.forEach((t) => tags.appendChild(el('span', 'doc-tag', String(t)))); return tags; }
+          const ul = el('ul', 'doc-list'); v.forEach((t) => ul.appendChild(el('li', null, String(t)))); return ul;
+        }
+        // list of links
+        if (v.every((x) => x && typeof x === 'object' && (x.url || x.href))) {
+          const row = el('div', 'doc-links'); v.forEach((x) => row.appendChild(linkEl(x.label || x.title || x.name || x.url, x.url || x.href))); return row;
+        }
+        const list = el('div', 'doc-cards');
+        v.forEach((x, i) => {
+          if (!x || typeof x !== 'object') { const c = value(x); if (c) list.appendChild(c); return; }
+          const card = el('div', 'doc-step');
+          const title = x.title || x.name || x.heading || x.label;
+          const num = x.step != null ? x.step + '. ' : '';
+          if (title) card.appendChild(el('h5', 'doc-step-title', num + title));
+          Object.keys(x).forEach((k) => {
+            if (['title', 'name', 'heading', 'label', 'step'].includes(k)) return;
+            if (k === 'code') {
+              const box = el('div', 'doc-code-box'); const pre = el('pre', 'doc-code'); pre.textContent = String(x.code);
+              const cp = el('button', 'doc-copy', 'Copy'); cp.type = 'button';
+              cp.addEventListener('click', () => navigator.clipboard?.writeText(String(x.code)).then(() => { cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy'; }, 1500); }));
+              box.append(cp, pre); card.appendChild(box); return;
+            }
+            const c = value(x[k]); if (c) card.appendChild(c);
+          });
+          list.appendChild(card);
+        });
+        return list;
+      }
+      // object: e.g. stack groups { frontend: [...], backend: [...] }
+      const box = el('div', 'doc-groups');
+      Object.keys(v).forEach((k) => {
+        const c = value(v[k]); if (!c) return;
+        const g = el('div', 'doc-group');
+        g.append(el('span', 'doc-group-label', nice(k)), c);
+        box.appendChild(g);
+      });
+      return box.childNodes.length ? box : null;
+    }
+    if (docs.stack && typeof docs.stack === 'object' && !Array.isArray(docs.stack)) {
+      const c = value(docs.stack);
+      if (c) { const block = el('section', 'doc-block'); block.append(el('h4', 'doc-heading', 'Tech stack'), c); wrap.appendChild(block); }
+    }
+    Object.keys(docs).filter((k) => !KNOWN.includes(k)).forEach((k) => {
+      const c = value(docs[k]); if (!c) return;
+      const block = el('section', 'doc-block');
+      block.append(el('h4', 'doc-heading', nice(k)), c);
+      wrap.appendChild(block);
+    });
+    if (docs.html) wrap.appendChild(window.siteUtil.htmlBlock(docs.html, 'doc-html'));
 
     return wrap;
   }

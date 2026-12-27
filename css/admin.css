@@ -522,3 +522,7 @@ input:focus, select:focus, textarea:focus {
 .mockup-preview { margin-top: 12px; }
 .mockup-preview iframe { display: block; width: 100%; height: 340px; border: 1px solid var(--border, #e3dccd); border-radius: 12px; background: #fbf8f1; }
 @media (max-width: 600px) { .mockup-preview iframe { height: 260px; } }
+
+.images-list { display: grid; gap: 10px; }
+.images-list-row { display: grid; gap: 6px; padding: 10px; border: 1px dashed var(--border); border-radius: 10px; }
+.images-list-row > .btn { justify-self: start; }
