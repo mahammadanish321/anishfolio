@@ -376,6 +376,8 @@
             if (!call) break;
             let args = {};
             try { args = JSON.parse(call.args || '{}'); } catch (e) { /* ignore */ }
+            // email already shown in the reply's own email strip: no second card
+            if (call.name === 'show_link' && /^e-?mail$/i.test(String(args.platform || '')) && replyWrap && replyWrap.querySelector('.email-card')) break;
             // a short pause with typing dots, then the card
             if (calm) {
               dropTyping();

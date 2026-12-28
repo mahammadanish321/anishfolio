@@ -3976,3 +3976,7 @@ main.is-streaming img { animation: streamFade .9s ease both; }
 
 .custom-html-frame { display: block; width: 100%; min-height: 300px; border: 0; border-radius: 14px; background: transparent; margin-top: 8px; }
 #profileHtml .custom-html-frame { border-top: 0; padding-top: 0; }
+
+/* buttons inside a reply bubble keep their own colours (not the bubble's link style) */
+.msg-bot a.email-btn, .msg a.email-btn, .agent-ui a.email-btn { text-decoration: none; word-break: normal; color: var(--text); }
+.msg-bot a.email-btn-primary, .msg a.email-btn-primary, .agent-ui a.email-btn-primary { color: var(--bg); }
