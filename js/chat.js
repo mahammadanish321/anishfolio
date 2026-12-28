@@ -182,9 +182,33 @@
     time.textContent = timeFormat.format(now);
 
     wrap.append(el, time);
+    if (who !== 'user') {
+      const prev = messages.lastElementChild;
+      if (!prev || !prev.classList.contains('is-bot') || prev.classList.contains('msg-typing')) wrap.classList.add('has-avatar');
+    }
     messages.appendChild(wrap);
     scrollChat();
     return wrap;
+  }
+
+  // Friendly header at the top of a new chat: who you're talking to.
+  function addHero() {
+    const hero = document.createElement('div');
+    hero.className = 'chat-hero';
+    const img = document.createElement('img');
+    img.src = 'assets/avatar.jpg'; img.alt = ''; img.width = 64; img.height = 64;
+    const name = document.createElement('p');
+    name.className = 'chat-hero-name'; name.textContent = 'Chat with Anish';
+    const sub = document.createElement('p');
+    sub.className = 'chat-hero-sub';
+    sub.textContent = 'An AI trained on my projects, experience and resume. Ask anything, or pick a question below.';
+    const pills = document.createElement('div');
+    pills.className = 'chat-hero-pills';
+    ['Replies in seconds', 'Can book a meeting', 'Knows my work'].forEach((t) => {
+      const s = document.createElement('span'); s.textContent = t; pills.appendChild(s);
+    });
+    hero.append(img, name, sub, pills);
+    messages.prepend(hero);
   }
 
   function addTyping() {
@@ -295,6 +319,32 @@
 
   // Conversation sent to the agent (AG-UI RunAgentInput.messages)
   const history = [];
+  // Lets the voice call drop its conversation into this chat after hang-up.
+  window.ChatBridge = {
+    addCall(turns, duration) {
+      const div = document.createElement('div');
+      div.className = 'chat-call-divider';
+      div.textContent = 'Voice call' + (duration ? ' · ' + duration : '');
+      messages.appendChild(div);
+      let last = null;
+      turns.forEach((t) => {
+        if (t.role === 'tool') {
+          const ui = window.AGUI && window.AGUI.renderTool(t.name, t.args);
+          if (ui && last && last.classList.contains('is-bot')) { ui.classList.add('in-reply'); last.insertBefore(ui, last.querySelector('.msg-time')); }
+          else if (ui) { const w = document.createElement('div'); w.className = 'msg-wrap is-bot is-ui'; w.appendChild(ui); messages.appendChild(w); }
+          return;
+        }
+        last = addMessage(t.content, t.role === 'user' ? 'user' : 'bot');
+        history.push({ id: 'c' + Date.now() + Math.random(), role: t.role === 'user' ? 'user' : 'assistant', content: t.content.slice(0, 1000) });
+      });
+      const end = document.createElement('div');
+      end.className = 'chat-call-divider';
+      end.textContent = 'Call ended';
+      messages.appendChild(end);
+      activeReply = null;
+      scrollChat();
+    },
+  };
   const threadId = 'thread_' + sessionId;
 
   async function ask(question) {
@@ -465,6 +515,7 @@
     fitToKeyboard();
     if (!greeted) {
       greeted = true;
+      addHero();
       const typing = addTyping();
       setTimeout(() => {
         typing.remove();
