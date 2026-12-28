@@ -312,17 +312,29 @@
   let FIRST = true;
   try { FIRST = !sessionStorage.getItem('siteSeen'); } catch (e) { /* ignore */ }
   const isBot = /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent || '') || navigator.webdriver;
-  const WAIT_MS = FIRST && !isBot ? 25000 : 4000;   // crawlers don't wait for a sleeping server
+  // People: keep the loader up until the server answers (it may be waking up),
+  // retrying, for up to 2 minutes. Crawlers don't wait for a sleeping server.
+  const WAIT_MS = isBot ? 4000 : 120000;
+  const TRY_MS = isBot ? 4000 : 25000;   // one request; then retry
 
-  function fetchSaved() {
-    if (!window.API_BASE || !window.fetch) return Promise.resolve(null);
+  function fetchOnce() {
     const ctrl = window.AbortController ? new AbortController() : null;
-    const timer = setTimeout(() => ctrl && ctrl.abort(), WAIT_MS);   // backend may be waking up
-    return fetch(window.API_BASE + '/api/content', ctrl ? { signal: ctrl.signal } : {})
+    const timer = setTimeout(() => ctrl && ctrl.abort(), TRY_MS);
+    return fetch(window.API_BASE + '/api/content', Object.assign({ cache: 'no-store' }, ctrl ? { signal: ctrl.signal } : {}))
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => (res && res.data) || null)
       .catch(() => null)
       .finally(() => clearTimeout(timer));
+  }
+  // Keep trying until the real content arrives (or WAIT_MS runs out).
+  function fetchSaved() {
+    if (!window.API_BASE || !window.fetch) return Promise.resolve(null);
+    const until = Date.now() + WAIT_MS;
+    const attempt = () => fetchOnce().then((d) => {
+      if (d || isBot || Date.now() + 2000 > until) return d;
+      return new Promise((r) => setTimeout(r, 2000)).then(attempt);
+    });
+    return attempt();
   }
 
   // Dev mode (localhost only): show what the admin panel saved in this browser.
@@ -408,7 +420,7 @@
   function resumeFromApi() {
     if (!window.API_BASE || !window.fetch) return Promise.resolve(null);
     const ctrl = window.AbortController ? new AbortController() : null;
-    const timer = setTimeout(() => ctrl && ctrl.abort(), WAIT_MS);
+    const timer = setTimeout(() => ctrl && ctrl.abort(), TRY_MS);
     return fetch(window.API_BASE + '/api/resume?json=true', ctrl ? { signal: ctrl.signal } : {})
       .then((r) => (r.ok ? window.API_BASE + '/api/resume' : null))
       .catch(() => null)
@@ -416,7 +428,9 @@
   }
 
   const dev = devSaved();
-  window.whenContent = Promise.all([dev ? Promise.resolve(dev) : fetchSaved(), resumeFromApi()])
+  const resumeP = resumeFromApi();
+  window.whenContent = (dev ? Promise.resolve(dev) : fetchSaved())
+    .then((saved) => Promise.race([resumeP, new Promise((r) => setTimeout(() => r(null), 3000))]).then((res) => [saved, res]))
     .then(([saved, apiResume]) => {
       const site = merge(saved);
       // Draft projects live only in the admin panel.
@@ -485,7 +499,8 @@
       [0, 'Hi! Give me a second to pull everything together…'],
       [3500, 'Waking up my server. It runs on a free plan, so it naps when nobody visits.'],
       [11000, 'Nearly there. Fetching my latest projects and achievements…'],
-      [20000, 'Thanks for your patience, this first visit is the slowest one.'],
+      [20000, 'Thanks for your patience, it won’t be long now.'],
+      [40000, 'Still waking up. Free servers can take up to a minute, almost there…'],
     ];
     lines.forEach(([ms, t]) => setTimeout(() => { if (loader) type(t); }, ms));
     setTimeout(() => { if (loader) state.lastChild.textContent = 'waking up the server'; }, 3500);

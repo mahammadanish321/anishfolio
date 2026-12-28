@@ -43,7 +43,9 @@
     fitting = true;
     let f = 1;
     intro.style.setProperty('--fit', f);
-    if (desktop.matches) {
+    // Shrink-to-fit only on real desktop screens. Landscape phones/tablets are
+    // short, so fitting one screen made the text unreadable: let them scroll.
+    if (desktop.matches && window.innerHeight >= 640) {
       const limit = window.innerHeight - 48 + 1;   // the intro's one-screen height
       const text = intro.querySelector('.intro-text');
       const photo = intro.querySelector('.intro-portrait img');
@@ -57,7 +59,7 @@
           text.getBoundingClientRect().bottom > photoTop + ph * 0.56;
       };
       // Largest size that fits: little text → big, lots of text → smaller.
-      let lo = 0.35, hi = 1;
+      let lo = 0.72, hi = 1;   // never below ~72%: readable first, one-screen second
       intro.style.setProperty('--fit', hi);
       if (tooLong()) {
         for (let i = 0; i < 8; i++) {
