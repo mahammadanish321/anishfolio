@@ -99,7 +99,7 @@
       if (intro.text) el.innerHTML = render(intro.text);
     }
     const img = document.querySelector('.intro-photo img');
-    if (img && intro.photo) img.src = intro.photo;
+    if (img && intro.photo) img.src = window.fitImg ? window.fitImg(intro.photo, 500) : intro.photo;
     fit();
   });
 

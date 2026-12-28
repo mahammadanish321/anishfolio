@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/projects/css/:path*", "destination": "/css/:path*" },
+    { "source": "/projects/js/:path*", "destination": "/js/:path*" },
+    { "source": "/projects/assets/:path*", "destination": "/assets/:path*" },
+    { "source": "/projects/:page.html", "destination": "/:page.html" },
+    { "source": "/projects/:slug", "destination": "/projects.html" }
+  ]
+}

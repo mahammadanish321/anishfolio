@@ -456,7 +456,7 @@
   function blocksEditor(arr) {
     normalizeBlocks(arr);
     const box = el('div');
-    const NAMES = { heading: 'Subheading', text: 'Text', image: 'Image', images: 'Image row' };
+    const NAMES = { heading: 'Subheading', text: 'Text', image: 'Image', images: 'Image row', html: 'HTML', video: 'Video', quote: 'Quote', link: 'Link button' };
     function render() {
       box.innerHTML = '';
       arr.forEach((b, i) => {
@@ -473,6 +473,16 @@
           card.appendChild(textField(b, 'text', 'Subheading', { hint: 'Also shows under this section in the left panel.' }));
         } else if (b.type === 'text') {
           card.appendChild(textField(b, 'text', 'Text', { multiline: true, hint: 'Leave an empty line between paragraphs.' }));
+        } else if (b.type === 'html') {
+          card.appendChild(htmlField(b, 'html', 'HTML', 'Any HTML: tables, styled boxes, lists. Scripts are removed for safety. A full page (<html>…) shows in its own frame.'));
+        } else if (b.type === 'video') {
+          card.appendChild(textField(b, 'url', 'Video link', { hint: 'YouTube, Vimeo or Loom link, or a direct .mp4 file link.' }));
+          card.appendChild(textField(b, 'caption', 'Caption (optional)'));
+        } else if (b.type === 'quote') {
+          card.appendChild(textField(b, 'text', 'Quote', { multiline: true }));
+        } else if (b.type === 'link') {
+          card.appendChild(textField(b, 'label', 'Button text', { hint: 'e.g. View certificate' }));
+          card.appendChild(textField(b, 'url', 'Link (https://…)'));
         } else if (b.type === 'image') {
           card.appendChild(imageField(b, 'image', 'Image'));
           card.appendChild(textField(b, 'caption', 'Caption (optional)'));
@@ -501,12 +511,17 @@
         }
         box.appendChild(card);
       });
-      const add = el('div', 'add-row');
+      const add = el('div', 'add-row block-add');
+      add.appendChild(el('span', 'block-add-label', 'Add'));
       add.append(
         btn('+ Subheading', () => { arr.push({ type: 'heading', text: '' }); markDirty(); render(); }, 'btn-primary'),
         btn('+ Text', () => { arr.push({ type: 'text', text: '' }); markDirty(); render(); }, 'btn-primary'),
         btn('+ Image', () => { arr.push({ type: 'image', image: '', caption: '' }); markDirty(); render(); }, 'btn-primary'),
-        btn('+ Image row', () => { arr.push({ type: 'images', images: ['', ''] }); markDirty(); render(); }, 'btn-primary')
+        btn('+ Image row', () => { arr.push({ type: 'images', images: ['', ''] }); markDirty(); render(); }, 'btn-primary'),
+        btn('+ Video', () => { arr.push({ type: 'video', url: '', caption: '' }); markDirty(); render(); }, 'btn-primary'),
+        btn('+ HTML', () => { arr.push({ type: 'html', html: '' }); markDirty(); render(); }, 'btn-primary'),
+        btn('+ Quote', () => { arr.push({ type: 'quote', text: '' }); markDirty(); render(); }),
+        btn('+ Link button', () => { arr.push({ type: 'link', label: '', url: '' }); markDirty(); render(); })
       );
       box.appendChild(add);
     }
@@ -544,11 +559,11 @@
     let addFn;
     let noun;
     if (s.type === 'custom') {
-      s.body = s.body || [];
-      items = s.body.filter((b) => b && b.type === 'heading').map((b) => b.text);
+      s.items = Array.isArray(s.items) ? s.items : [];
+      items = s.items.map((x) => x.title);
       goTo = () => open('sec:' + s.id);
-      noun = 'subheading';
-      addFn = () => { s.body.push({ type: 'heading', text: 'New subheading' }, { type: 'text', text: '' }); goTo(); };
+      noun = 'entry';
+      addFn = () => { s.items.push({ title: 'New entry', subtitle: '', image: '', body: [{ type: 'text', text: '' }] }); goTo(); };
     } else if (SUBS[s.type]) {
       const cfg = SUBS[s.type];
       const arr = data[cfg.key] = data[cfg.key] || [];
@@ -568,7 +583,7 @@
       li.appendChild(a);
       ul.appendChild(li);
     });
-    if (!items.length) ul.appendChild(el('li', 'sec-sub-empty', 'No subheadings yet'));
+    if (!items.length) ul.appendChild(el('li', 'sec-sub-empty', 'Nothing inside yet'));
     wrap.appendChild(ul);
     wrap.appendChild(btn('+ Add ' + noun, () => { addFn(); markDirty(); }));
     return wrap;
@@ -600,10 +615,11 @@
           tools.appendChild(tog);
           if (i > 0) tools.appendChild(btn('↑', () => { move(i, i - 1); }));
           if (i < data.sections.length - 1) tools.appendChild(btn('↓', () => { move(i, i + 1); }));
-          if (s.type === 'custom') {
+          if (s.type !== 'intro') {
             tools.appendChild(btn('Delete', () => {
-              if (!confirm('Delete the section "' + s.title + '"?')) return;
-              data.sections.splice(i, 1); markDirty(); buildTabs(); render();
+              const builtIn = s.type !== 'custom';
+              if (!confirm('Delete the section "' + s.title + '"?' + (builtIn ? '\n\nIts items (e.g. your ' + (TYPE_NAMES[s.type] || s.type).toLowerCase() + ' posts) are kept, and you can add the section back any time below.' : ''))) return;
+              data.sections.splice(i, 1); markDirty(); buildTabs(); render(); renderAdd();
             }, 'btn-danger'));
           }
           row.append(mid, tools);
@@ -618,15 +634,32 @@
       }
       render();
       panel.appendChild(list);
-      const add = el('div', 'add-row');
-      add.appendChild(btn('+ Add new section', () => {
-        const id = 'section-' + Date.now().toString(36);
-        data.sections.push({ id, type: 'custom', title: 'New section', visible: true, body: [{ type: 'text', text: '' }] });
-        markDirty();
-        buildTabs();
-        open('sec:' + id);
-      }, 'btn-primary'));
+      const add = el('div', 'add-section');
       panel.appendChild(add);
+      // New custom section, or bring back a built-in one that was deleted.
+      const BUILT_IN = { experience: ['experience', 'Experience'], projects: ['projects', 'Projects'], vlog: ['vlog', 'Vlog'], blog: ['blog', 'Blog'], achievements: ['achievements', 'Achievements'] };
+      function renderAdd() {
+        add.innerHTML = '';
+        add.appendChild(el('h3', 'sub-title', 'Add a section'));
+        const row = el('div', 'add-row');
+        row.appendChild(btn('+ New custom section', () => {
+          const id = 'section-' + Date.now().toString(36);
+          data.sections.push({ id, type: 'custom', title: 'New section', visible: true, body: [], items: [] });
+          markDirty();
+          buildTabs();
+          open('sec:' + id);
+        }, 'btn-primary'));
+        Object.entries(BUILT_IN).forEach(([type, [id, label]]) => {
+          if (data.sections.some((x) => x.type === type)) return;
+          row.appendChild(btn('+ ' + label, () => {
+            data.sections.push({ id, type, title: label, visible: true });
+            markDirty(); buildTabs(); render(); renderAdd();
+          }));
+        });
+        add.appendChild(row);
+        add.appendChild(el('p', 'muted small-note', 'A custom section works like Projects: give it entries, and each entry has its own text, images, videos and HTML. Deleted built-in sections (Vlog, Blog…) show up here to add back.'));
+      }
+      renderAdd();
     },
 
     intro(panel) {
@@ -1014,6 +1047,130 @@
     panel.appendChild(form);
   }
 
+  // Today's AI usage vs the limits you set (only you see this).
+  function usageCard(u) {
+    const L = u.limits, T = u.today;
+    const c = el('section', 'dash-card dash-usage');
+    c.appendChild(el('h3', 'dash-h', 'AI usage today'));
+    c.appendChild(el('p', 'muted', 'Counts reset at midnight (IST). When a limit is reached, the chat asks visitors to email you and the call button says calls are busy. Visitors never see these numbers.'));
+    const row = (label, used, max, fmt, hint) => {
+      const r = el('div', 'usage-row');
+      const pct = max ? Math.min(100, Math.round((used / max) * 100)) : 0;
+      const head = el('div', 'usage-head');
+      head.append(el('b', null, label), el('span', null, fmt(used) + ' / ' + fmt(max)), el('em', null, fmt(Math.max(0, max - used)) + ' left'));
+      const bar = el('div', 'usage-bar' + (pct >= 90 ? ' is-high' : pct >= 70 ? ' is-mid' : ''));
+      const fill = el('i'); fill.style.width = pct + '%';
+      bar.appendChild(fill);
+      r.append(head, bar);
+      if (hint) r.appendChild(el('small', 'usage-hint', hint));
+      return r;
+    };
+    const n = (x) => Number(x || 0).toLocaleString();
+    const min = (s) => Math.round(Number(s || 0) / 60) + ' min';
+    c.append(
+      row('Chat replies', T.chats, L.chatsPerDay, (x) => n(x), '1 reply = one visitor question answered'),
+      row('Voice calls', T.calls, L.callsPerDay, (x) => n(x), '1 = one call started'),
+      row('Call minutes', T.callSeconds, L.callMinutesPerDay * 60, min, 'Total length of all calls today'),
+      row('AI tokens', T.aiTokens, L.tokensPerDay, (x) => n(x), '1 token ≈ ¾ of a word · one chat reply uses about 3,000'),
+    );
+    c.appendChild(el('p', 'muted', T.aiRequests + ' AI requests today. Google’s free tier has its own daily caps per model; these limits keep you under them.'));
+    // edit limits
+    const form = el('form', 'usage-form');
+    [['chatsPerDay', 'Chat answers / day'], ['callsPerDay', 'Voice calls / day'], ['callMinutesPerDay', 'Call minutes / day'], ['tokensPerDay', 'Token budget / day']].forEach(([k, label]) => {
+      const lab = el('label');
+      lab.appendChild(el('span', null, label));
+      const i = el('input'); i.type = 'number'; i.min = '0'; i.name = k; i.value = L[k];
+      lab.appendChild(i);
+      form.appendChild(lab);
+    });
+    const save = el('button', 'btn btn-sm', 'Save limits'); save.type = 'submit';
+    const msg = el('span', 'muted');
+    form.append(save, msg);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {};
+      form.querySelectorAll('input').forEach((i) => { body[i.name] = Number(i.value); });
+      msg.textContent = 'Saving…';
+      try {
+        const r = await api('/api/analytics/limits', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        msg.textContent = r.ok ? 'Saved' : 'Could not save';
+        if (r.ok) setTimeout(() => open('dashboard'), 600);
+      } catch (err) { msg.textContent = 'Could not save'; }
+    });
+    c.appendChild(form);
+    return c;
+  }
+
+  // ---------- dashboard: the week at a glance ----------
+  async function dashboardPanel(panel, days) {
+    days = days === 30 ? 30 : 7;
+    if (!loginGate(panel, 'dashboard', 'Enter your admin password to see your stats.')) return;
+    const box = el('div', 'dash');
+    panel.appendChild(box);
+    box.appendChild(el('p', 'muted', 'Loading…'));
+    let d;
+    try {
+      const r = await api('/api/analytics/dashboard?days=' + days);
+      if (r.status === 401) { token = ''; sessionStorage.removeItem(TOKEN_KEY); return open('dashboard'); }
+      d = await r.json();
+      if (!d.ok) throw new Error();
+    } catch (e) {
+      box.innerHTML = '';
+      box.appendChild(el('p', 'error', 'Could not load stats. Is the backend awake?'));
+      return;
+    }
+    box.innerHTML = '';
+    const range = el('div', 'meet-filter');
+    [7, 30].forEach((n) => {
+      const b = el('button', n === days ? 'is-active' : '', 'Last ' + n + ' days');
+      b.type = 'button';
+      b.addEventListener('click', () => { panel.innerHTML = ''; dashboardPanel(panel, n); });
+      range.appendChild(b);
+    });
+    box.appendChild(range);
+    const tiles = el('div', 'dash-tiles');
+    [[d.visits, 'Visits'], [d.chats, 'Chats'], [d.calls, 'Voice calls'], [d.requests.length, 'Requests'], [d.unreplied.length, 'Waiting reply'], [d.totalViews, 'All-time views']].forEach(([n, l], i) => {
+      const t = el('div', 'dash-tile' + (i === 4 && n ? ' is-alert' : ''));
+      t.append(el('b', null, Number(n || 0).toLocaleString()), el('span', null, l));
+      tiles.appendChild(t);
+    });
+    box.appendChild(tiles);
+    if (d.usage) box.appendChild(usageCard(d.usage));
+    // visits + chats per day
+    const max = Math.max(1, ...d.days.map((x) => x.views));
+    const chart = el('div', 'dash-chart' + (days === 30 ? ' is-month' : ''));
+    d.days.forEach((x) => {
+      const col = el('div', 'dash-col');
+      col.title = x.day + ': ' + x.views + ' visits, ' + x.chats + ' chats';
+      const bar = el('i');
+      bar.style.height = Math.round((x.views / max) * 100) + '%';
+      const lab = el('small', null, days === 7 ? new Date(x.day).toLocaleDateString('en-IN', { weekday: 'short' }) : x.day.slice(8));
+      col.append(el('em', null, String(x.views)), bar, lab);
+      chart.appendChild(col);
+    });
+    box.append(el('h3', 'dash-h', 'Visits per day'), chart);
+    const KIND = { meeting: 'Meeting', job: 'Job offer', freelance: 'Freelance', collab: 'Collaboration', question: 'Question', feedback: 'Feedback' };
+    const grid = el('div', 'dash-grid');
+    const card = (title, rows, empty, go) => {
+      const c = el('section', 'dash-card');
+      c.appendChild(el('h3', 'dash-h', title));
+      if (!rows.length) c.appendChild(el('p', 'muted', empty));
+      const ul = el('ul');
+      rows.forEach((r) => ul.appendChild(r));
+      c.appendChild(ul);
+      if (go) c.appendChild(btn(go[0], go[1], "btn-ghost"));
+      grid.appendChild(c);
+    };
+    card('Waiting for your reply', d.unreplied.map((m) => {
+      const li = el('li');
+      li.append(el('b', null, (KIND[m.kind] || m.kind) + ' · ' + (m.name || 'Visitor')), el('span', 'muted', new Date(m.createdAt).toLocaleDateString() + (m.email ? ' · ' + m.email : '')));
+      return li;
+    }), 'All caught up.', ['Open requests', () => open('meetings')]);
+    card('Most viewed', d.topPages.map((p) => { const li = el('li'); li.append(el('b', null, p.page), el('span', 'muted', p.views + ' views')); return li; }), 'No page views yet.');
+    card('Top questions', d.topQuestions.map((q) => { const li = el('li'); li.append(el('b', null, q.text), el('span', 'muted', q.n > 1 ? '×' + q.n : '')); return li; }), 'No chats yet.', ['Open chats', () => open('chats')]);
+    box.appendChild(grid);
+  }
+
   async function meetingsPanel(panel) {
     panel.appendChild(help('Requests visitors sent from the chat: meetings, job offers, freelance work, collaborations, questions and site feedback. You also get each one by email: just reply to it.'));
     if (!loginGate(panel, 'meetings', 'Enter your admin password to see meeting requests.')) return;
@@ -1075,14 +1232,14 @@
       }
       const setStatus = (s) => async () => {
         const r = await api('/api/chatbot/meetings/' + m._id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: s }) });
-        if (r.ok) open('meetings');
+        if (r.ok) { open('meetings'); refreshBadge(); }
       };
       if (m.status !== 'replied') tools.appendChild(btn('Mark replied', setStatus('replied')));
       if (m.status !== 'done') tools.appendChild(btn('Mark done', setStatus('done')));
       tools.appendChild(btn('Delete', async () => {
         if (!confirm('Delete this request from ' + m.name + '? This cannot be undone.')) return;
         const r = await api('/api/chatbot/meetings/' + m._id, { method: 'DELETE' });
-        if (r.ok) open('meetings');
+        if (r.ok) { open('meetings'); refreshBadge(); }
       }, 'btn-danger'));
       row.appendChild(tools);
       list.appendChild(row);
@@ -1196,10 +1353,47 @@
 
   function customPanel(section) {
     return (panel) => {
-      panel.appendChild(help('Your own section. Add text and images in any order. Show, hide or move it from Sections.'));
-      panel.appendChild(textField(section, 'title', 'Section title', { onInput: () => buildTabs() }));
+      panel.appendChild(help('Your own section, built like Projects: the section has an optional intro, then as many entries as you like. Each entry gets its own title and its own content (text, subheadings, images, videos, HTML, quotes, links), and shows as a sub-item under this section in the site menu. Show, hide or move the section from Sections.'));
+      panel.appendChild(textField(section, 'title', 'Section title', { onInput: () => { buildTabs(); $('panelTitle').textContent = section.title || 'Untitled'; } }));
+
+      panel.appendChild(el('h3', 'sub-title', 'Section intro (optional)'));
+      panel.appendChild(el('p', 'muted small-note', 'Shown at the top of the section, before the entries.'));
       section.body = section.body || [];
       panel.appendChild(blocksEditor(section.body));
+
+      panel.appendChild(el('h3', 'sub-title', 'Entries'));
+      section.items = Array.isArray(section.items) ? section.items : [];
+      const list = el('div', 'entry-list');
+      panel.appendChild(list);
+      const renderEntries = (openIdx) => {
+        list.innerHTML = '';
+        if (!section.items.length) list.appendChild(el('p', 'muted small-note', 'No entries yet. Add one for each thing in this section, e.g. each certificate, talk or case study.'));
+        section.items.forEach((it, i) => {
+          it.body = Array.isArray(it.body) ? it.body : [];
+          const d = el('details', 'item');
+          if (i === openIdx) d.open = true;
+          const sum = el('summary');
+          sum.append(el('span', 'item-num', String(i + 1).padStart(2, '0')), el('span', 'item-label', it.title || 'Untitled entry'));
+          d.appendChild(sum);
+          const body = el('div', 'item-body');
+          body.appendChild(textField(it, 'title', 'Entry title', { onInput: () => { sum.querySelector('.item-label').textContent = it.title || 'Untitled entry'; } }));
+          body.appendChild(textField(it, 'subtitle', 'Short line under the title (optional)', { hint: 'e.g. a date, a role, or one sentence.' }));
+          body.appendChild(imageField(it, 'image', 'Cover image (optional)'));
+          body.appendChild(el('p', 'block-type entry-content-label', 'Content'));
+          body.appendChild(blocksEditor(it.body));
+          const tools = el('div', 'item-tools');
+          if (i > 0) tools.appendChild(btn('Move up', () => { section.items.splice(i - 1, 0, section.items.splice(i, 1)[0]); markDirty(); renderEntries(i - 1); }));
+          if (i < section.items.length - 1) tools.appendChild(btn('Move down', () => { section.items.splice(i + 1, 0, section.items.splice(i, 1)[0]); markDirty(); renderEntries(i + 1); }));
+          tools.appendChild(btn('Delete entry', () => { if (!confirm('Delete "' + (it.title || 'this entry') + '"?')) return; section.items.splice(i, 1); markDirty(); renderEntries(); }, 'btn-danger'));
+          body.appendChild(tools);
+          d.appendChild(body);
+          list.appendChild(d);
+        });
+        const add = el('div', 'add-row');
+        add.appendChild(btn('+ Add entry', () => { section.items.push({ title: '', subtitle: '', image: '', body: [{ type: 'text', text: '' }] }); markDirty(); renderEntries(section.items.length - 1); }, 'btn-primary'));
+        list.appendChild(add);
+      };
+      renderEntries();
     };
   }
 
@@ -1218,6 +1412,7 @@
 
   // ---------- tabs ----------
   const FIXED_TABS = [
+    { id: 'dashboard', label: 'Dashboard' },
     { id: 'sections', label: 'Sections' },
     { id: 'intro', label: 'Intro', type: 'intro' },
     { id: 'links', label: 'Links' },
@@ -1243,15 +1438,34 @@
     return tabs;
   }
 
+  // New requests waiting: shown as a badge on the Requests tab.
+  let newRequests = 0;
+  async function refreshBadge() {
+    if (!token) return;
+    try {
+      const r = await api('/api/chatbot/meetings');
+      if (!r.ok) return;
+      const list = (await r.json()).data || [];
+      newRequests = list.filter((m) => (m.status || 'new') === 'new' && m.kind !== 'feedback').length;
+      buildTabs();
+    } catch (e) { /* ignore */ }
+  }
+
   function buildTabs() {
     const nav = $('adminTabs');
     nav.innerHTML = '';
     // Hidden sections get no tab (turn them back on under Sections to edit them).
+    const GROUP = { dashboard: 'Overview', meetings: 'Inbox', chats: 'Inbox', password: 'Account' };
+    let lastGroup = '';
     tabList().filter((t) => !t.hidden || t.id === current).forEach((t) => {
+      const g = GROUP[t.id] || 'Content';
+      if (g !== lastGroup) { nav.appendChild(el('p', 'tab-group', g)); lastGroup = g; }
       const b = el('button', 'tab' + (t.id === current ? ' is-active' : '') + (t.hidden ? ' is-hidden-section' : ''));
       b.type = 'button';
+      if (t.id === current) b.setAttribute('aria-current', 'page');
       b.appendChild(el('span', null, t.label));
-      if (t.hidden) b.appendChild(el('span', 'tag', 'hidden'));
+      if (t.id === 'meetings' && newRequests) b.appendChild(el('span', 'tab-badge', String(newRequests)));
+      else if (t.hidden) b.appendChild(el('span', 'tag', 'hidden'));
       else if (t.custom) b.appendChild(el('span', 'tag', 'custom'));
       b.addEventListener('click', () => open(t.id));
       nav.appendChild(b);
@@ -1262,7 +1476,7 @@
     current = id;
     const panel = $('panel');
     panel.innerHTML = '';
-    let render = id === 'chats' ? chatsPanel : id === 'resume' ? resumePanel : id === 'meetings' ? meetingsPanel : id === 'password' ? passwordPanel : panels[id];
+    let render = id === 'dashboard' ? dashboardPanel : id === 'chats' ? chatsPanel : id === 'resume' ? resumePanel : id === 'meetings' ? meetingsPanel : id === 'password' ? passwordPanel : panels[id];
     if (!render && id.startsWith('sec:')) {
       const sec = data.sections.find((s) => 'sec:' + s.id === id);
       if (sec) render = customPanel(sec);
@@ -1270,6 +1484,11 @@
     if (!render) { current = 'sections'; render = panels.sections; }
     const tab = tabList().find((t) => t.id === current);
     $('panelTitle').textContent = tab ? tab.label : 'Sections';
+    // Save only matters on tabs that edit site content
+    const noSave = ['dashboard', 'meetings', 'chats', 'password', 'resume'].includes(current);
+    $('saveBtn').hidden = noSave;
+    $('saveState').hidden = noSave && !dirty;
+    document.body.dataset.tab = current;
     render(panel);
     buildTabs();
     window.scrollTo(0, 0);
@@ -1297,7 +1516,8 @@
     $('loginView').hidden = true;
     $('adminView').hidden = false;
     setState('');
-    open('sections');
+    open(token ? 'dashboard' : 'sections');
+    refreshBadge();
   }
 
   function logout(message) {

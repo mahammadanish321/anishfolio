@@ -87,7 +87,8 @@
         const media = el('div', 'achievement-media' + (pics.length > 1 ? ' is-gallery' : ''));
         pics.forEach((src, n) => {
           const img = document.createElement('img');
-          img.src = src;
+          img.src = window.fitImg ? window.fitImg(src, pics.length > 1 ? 600 : 900) : src;
+          img.loading = 'lazy'; img.decoding = 'async';
           img.alt = item.title + (pics.length > 1 ? ' (photo ' + (n + 1) + ')' : '');
           img.loading = 'lazy';
           media.appendChild(img);

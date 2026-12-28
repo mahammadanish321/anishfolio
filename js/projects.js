@@ -74,7 +74,8 @@ window.whenContent.then(function (SITE) {
     const box = el('div', className);
     if (image) {
       const img = el('img', 'screen-img');
-      img.src = image;
+      img.src = window.fitImg ? window.fitImg(image, 1100) : image;
+      img.loading = 'lazy'; img.decoding = 'async';
       img.alt = alt;
       img.loading = 'lazy';
       box.appendChild(img);
@@ -632,9 +633,33 @@ window.whenContent.then(function (SITE) {
     const articles = Array.from(list.querySelectorAll('.project'));
     const subLinks = Array.from(categoryList.querySelectorAll('.roadmap-sub-link'));
 
+    // Own link per project: /projects/merge (live site) or ?p=merge (anywhere).
+    const slugOf = (i) => String((PROJECTS[i] && PROJECTS[i].title) || 'project-' + (i + 1)).toLowerCase()
+      .normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'project-' + (i + 1);
+    const idToSlug = (id) => slugOf(Number(String(id).replace('project-', '')) - 1);
+    const slugToId = (slug) => { const i = PROJECTS.findIndex((p, n) => slugOf(n) === slug); return i >= 0 ? 'project-' + (i + 1) : ''; };
+    const pretty = !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const baseTitle = document.title;
+    function setProjectUrl(id) {
+      const slug = idToSlug(id);
+      const url = pretty ? '/projects/' + slug : 'projects.html?p=' + slug;
+      history.replaceState(null, '', url);
+      const p = PROJECTS[Number(String(id).replace('project-', '')) - 1];
+      if (!p) return;
+      document.title = p.title + ' | Mahammad Anish';
+      const desc = String(p.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+      const set = (sel, attr, val) => { const m = document.querySelector(sel); if (m && val) m.setAttribute(attr, val); };
+      set('meta[name="description"]', 'content', desc);
+      set('meta[property="og:title"]', 'content', document.title);
+      set('meta[property="og:description"]', 'content', desc);
+      set('link[rel="canonical"]', 'href', 'https://www.mahammadanish.me/projects/' + slug);
+    }
+    void baseTitle;
+
     function showProject(id) {
       const target = articles.find((a) => a.id === id) || articles[0];
       if (!target) return;
+      setProjectUrl(target.id);
 
       articles.forEach((a) => a.classList.toggle('is-active', a === target));
       subLinks.forEach((s) => {
@@ -677,7 +702,6 @@ window.whenContent.then(function (SITE) {
       }
       const targetId = href.slice(1);
       showProject(targetId);
-      history.replaceState(null, '', '#' + targetId);
     });
 
     list.addEventListener('click', (e) => {
@@ -688,7 +712,6 @@ window.whenContent.then(function (SITE) {
       e.preventDefault();
       const targetId = href.slice(1);
       showProject(targetId);
-      history.replaceState(null, '', '#' + targetId);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
@@ -698,9 +721,11 @@ window.whenContent.then(function (SITE) {
       }
     });
 
+    const pathSlug = (location.pathname.match(/\/projects\/([a-z0-9-]+)\/?$/) || [])[1];
+    const querySlug = new URLSearchParams(location.search).get('p');
     const initialId = location.hash.startsWith('#project-')
       ? location.hash.slice(1)
-      : (articles[0] ? articles[0].id : '');
+      : (slugToId(pathSlug || querySlug || '') || (articles[0] ? articles[0].id : ''));
     if (initialId) showProject(initialId);
   }
 });

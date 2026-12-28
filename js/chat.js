@@ -17,9 +17,20 @@
   const mobile = window.matchMedia('(max-width: 860px)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   // One chat session per visit (kept across pages in this browser tab)
-  const sessionId = sessionStorage.getItem('chatSessionId') ||
+  // Remembered chat: same conversation after a reload or a return visit the same day.
+  const SAVE_KEY = 'chatSaved';
+  const today = new Date().toDateString();
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { saved = null; }
+  if (!saved || saved.day !== today || !Array.isArray(saved.items)) saved = null;
+  const sessionId = (saved && saved.sessionId) || sessionStorage.getItem('chatSessionId') ||
     ((crypto.randomUUID && crypto.randomUUID()) || 'sess-' + Date.now() + '-' + Math.random().toString(36).slice(2));
   sessionStorage.setItem('chatSessionId', sessionId);
+  const log = saved ? saved.items.slice(-80) : [];   // {t:'u'|'b'|'ui'|'div', ...}
+  function persist() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ day: today, sessionId, items: log.slice(-80), history: history.slice(-24) })); } catch (e) { /* storage full or blocked */ }
+  }
+  window.addEventListener('pagehide', () => { if (log.length) persist(); });
   let greeted = false;
   let busy = false;
 
@@ -146,6 +157,20 @@
       });
       bar.appendChild(b);
     });
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'fb-btn fb-copy';
+    copy.setAttribute('aria-label', 'Copy reply');
+    copy.title = 'Copy';
+    const copyIcon = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+    copy.innerHTML = copyIcon;
+    copy.addEventListener('click', () => {
+      const t = answer.replace(/\*\*/g, '');
+      const ok = () => { copy.classList.add('is-on'); copy.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Copied</span>'; setTimeout(() => { copy.classList.remove('is-on'); copy.innerHTML = copyIcon; }, 1600); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, () => {});
+      else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* ignore */ } a.remove(); }
+    });
+    bar.appendChild(copy);
     wrap.appendChild(bar);
   }
 
@@ -326,6 +351,9 @@
       div.className = 'chat-call-divider';
       div.textContent = 'Voice call' + (duration ? ' · ' + duration : '');
       messages.appendChild(div);
+      log.push({ t: 'div', text: div.textContent });
+      turns.forEach((t) => log.push(t.role === 'tool' ? { t: 'ui', name: t.name, args: t.args } : { t: t.role === 'user' ? 'u' : 'b', text: t.content }));
+      log.push({ t: 'div', text: 'Call ended' });
       let last = null;
       turns.forEach((t) => {
         if (t.role === 'tool') {
@@ -343,19 +371,35 @@
       messages.appendChild(end);
       activeReply = null;
       scrollChat();
+      persist();
     },
   };
   const threadId = 'thread_' + sessionId;
 
+  let controller = null, stopped = false;
+  const sendIcon = sendBtn.innerHTML;
+  function setStopMode(on) {
+    sendBtn.classList.toggle('is-stop', on);
+    sendBtn.setAttribute('aria-label', on ? 'Stop answer' : 'Send');
+    sendBtn.title = on ? 'Stop' : '';
+    sendBtn.innerHTML = on ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg>' : sendIcon;
+  }
+  function stopAnswer() {
+    if (!busy) return;
+    stopped = true;
+    if (controller) controller.abort();
+  }
   async function ask(question) {
     if (busy || !question.trim()) return;
-    busy = true;
-    sendBtn.disabled = true;
+    busy = true; stopped = false;
+    controller = window.AbortController ? new AbortController() : null;
+    setStopMode(true);
     suggestions.hidden = true;
     messages.querySelectorAll('.chat-followups').forEach((x) => x.remove());
     activeReply = null;
     addMessage(question, 'user');
     history.push({ id: 'u' + Date.now(), role: 'user', content: question.slice(0, 1000) });
+    log.push({ t: 'u', text: question.slice(0, 1000) });
     let typing = addTyping();
 
     const logged = [];           // what the visitor saw, for the admin chat history
@@ -375,8 +419,9 @@
     try {
       let visitor = null;
       try { visitor = JSON.parse(sessionStorage.getItem('chatVisitor') || 'null'); } catch (e) { visitor = null; }
-      const input = { threadId, runId: 'run_' + Date.now(), messages: history.slice(-12), tools: [], context: [], visitor };
+      const input = { threadId, runId: 'run_' + Date.now(), messages: history.slice(-12), tools: [], context: [], visitor, signal: controller ? controller.signal : undefined };
       for await (const ev of window.AGUI.run(input)) {
+        if (stopped) break;
         switch (ev.type) {
           case 'TEXT_MESSAGE_START':
             await thinkFirst();
@@ -395,11 +440,13 @@
               const words = target.slice(shown.length).match(/\S+\s*|\s+/g) || [];
               const msgEl = bubble.querySelector('.msg');
               for (let w = 0; w < words.length; w += 2) {
+                if (stopped) break;
                 shown += words.slice(w, w + 2).join('');
                 msgEl.textContent = shown;
                 scrollChat();
                 if (calm) await sleep(35);
               }
+              if (stopped) break;
               shown = target;
               msgEl.textContent = shown;
             }
@@ -408,6 +455,7 @@
             shown = '';
             if (text) {
               history.push({ id: ev.messageId, role: 'assistant', content: text });
+              log.push({ t: 'b', text });
               logged.push(text);
               if (bubble) linkify(bubble.querySelector('.msg'), text);
               if (bubble && /anish130905@gmail\.com/i.test(text)) addEmailCard(bubble);
@@ -435,7 +483,9 @@
               await sleep(text || replyWrap ? 1200 : Math.max(0, 1300 - (Date.now() - started)));
             }
             dropTyping();
+            if (stopped) break;
             const ui = window.AGUI.renderTool(call.name, args);
+            if (ui) log.push({ t: 'ui', name: call.name, args });
             logged.push('[Showed ' + call.name.replace('show_', '').replace('_', ' ') + (args.indexes ? ' #' + args.indexes.join(',') : '') + ' cards]');
             if (ui) {
               // Cards belong to the reply: put them under its bubble, above the time/👍👎.
@@ -464,15 +514,38 @@
       }
     } catch (err) {
       dropTyping();
-      addMessage('I can’t reach my brain right now. Try again in a moment.', 'bot');
+      if (!stopped) addMessage('I can’t reach my brain right now. Try again in a moment.', 'bot');
     }
 
     dropTyping();
+    if (stopped) {
+      // keep what was typed so far, and say it was stopped
+      const part = bubble ? bubble.querySelector('.msg').textContent.trim() : '';
+      if (part) {
+        history.push({ id: 'p' + Date.now(), role: 'assistant', content: part });
+        log.push({ t: 'b', text: part });
+        logged.push(part + ' [stopped]');
+        linkify(bubble.querySelector('.msg'), part);
+      }
+      const note = document.createElement('p');
+      note.className = 'msg-stopped';
+      note.textContent = 'You stopped this answer';
+      (bubble || replyWrap || messages).appendChild(note);
+      scrollChat();
+      saveExchange(question, logged);
+      persist();
+      busy = false; controller = null;
+      setStopMode(false);
+      if (!mobile.matches) input.focus();
+      return;
+    }
+    setStopMode(false);
     await sleep(600);
     addFollowUps(followUps);
     saveExchange(question, logged);
+    persist();
     if (replyWrap) { await sleep(1200); askAboutVisitor(replyWrap); }
-    busy = false;
+    busy = false; controller = null;
     sendBtn.disabled = false;
     if (!mobile.matches) input.focus();
   }
@@ -504,6 +577,54 @@
   // Wake the AI as soon as the site opens, not when the chat is opened.
   updateStatus();
 
+  function restoreChat() {
+    if (Array.isArray(saved.history)) saved.history.forEach((m) => history.push(m));
+    const note = document.createElement('div');
+    note.className = 'chat-call-divider';
+    note.textContent = 'Earlier today';
+    messages.appendChild(note);
+    let last = null, lastQ = '';
+    log.forEach((it) => {
+      if (it.t === 'u') { addMessage(it.text, 'user'); lastQ = it.text; last = null; }
+      else if (it.t === 'b') { last = addMessage(it.text, 'bot'); linkify(last.querySelector('.msg'), it.text); addFeedback(last, lastQ, it.text); }
+      else if (it.t === 'div') { const d = document.createElement('div'); d.className = 'chat-call-divider'; d.textContent = it.text; messages.appendChild(d); last = null; }
+      else if (it.t === 'ui' && window.AGUI) {
+        const ui = window.AGUI.renderTool(it.name, it.args || {});
+        if (!ui) return;
+        if (last) { ui.classList.add('in-reply'); last.insertBefore(ui, last.querySelector('.msg-time')); }
+        else { const w = document.createElement('div'); w.className = 'msg-wrap is-bot is-ui'; w.appendChild(ui); messages.appendChild(w); }
+      }
+    });
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'chat-new';
+    clear.textContent = 'Start a new chat';
+    clear.addEventListener('click', () => {
+      try { localStorage.removeItem(SAVE_KEY); sessionStorage.removeItem('chatSessionId'); } catch (e) { /* ignore */ }
+      location.reload();
+    });
+    messages.appendChild(clear);
+    suggestions.hidden = true;
+    activeReply = null;
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  /* ---------- Page-aware first questions ---------- */
+  (function pageChips() {
+    const page = /\/projects\/[a-z0-9-]+\/?$/.test(location.pathname) ? 'projects' : (location.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
+    const sets = {
+      projects: ['Which project are you proudest of?', 'What tech stack do you use?', 'Show me your AI projects', 'Can you build something for me?'],
+      profile: ['What’s your education?', 'What are your skills?', 'Show me your resume', 'Are you open to work?'],
+      achievements: ['What’s your biggest win?', 'Tell me about your hackathons', 'Show me your achievements', 'Are you open to work?'],
+      blog: ['What do you write about?', 'Which post should I read first?', 'Show me your projects', 'Are you open to work?'],
+      vlog: ['What are your videos about?', 'Show me your projects', 'What are your skills?', 'Are you open to work?'],
+    };
+    const list = sets[page];
+    if (!list) return;
+    suggestions.innerHTML = '';
+    list.forEach((q) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = q; suggestions.appendChild(b); });
+  })();
+
   /* ---------- Open / close ---------- */
   function openChat() {
     clearTimeout(teaserTimer);
@@ -513,7 +634,11 @@
     if (mobile.matches) document.body.classList.add('chat-open-mobile');
 
     fitToKeyboard();
-    if (!greeted) {
+    if (!greeted && saved && log.length) {
+      greeted = true;
+      addHero();
+      restoreChat();
+    } else if (!greeted) {
       greeted = true;
       addHero();
       const typing = addTyping();
@@ -558,6 +683,34 @@
   }, { passive: false });
   fab.addEventListener('click', openChat);
 
+  // ---- inviting launcher: photo + "Ask my AI", and a one-time greeting bubble ----
+  if (fab) {
+    fab.classList.add('is-pill');
+    fab.innerHTML = '<span class="fab-photo"><img src="assets/avatar.jpg" alt=""><span class="chat-fab-dot"></span></span>' +
+      '<span class="fab-text"><b>Chat with me</b><small>Online · chat or call</small></span>';
+    let seen = false;
+    try { seen = !!sessionStorage.getItem('fabGreeted'); } catch (e) { /* ignore */ }
+    if (!seen) {
+      setTimeout(() => {
+        if (layout.classList.contains('chat-open') || document.querySelector('.fab-hello')) return;
+        try { sessionStorage.setItem('fabGreeted', '1'); } catch (e) { /* ignore */ }
+        const hi = document.createElement('div');
+        hi.className = 'fab-hello';
+        hi.setAttribute('role', 'dialog');
+        hi.setAttribute('aria-label', 'Message from Anish');
+        hi.innerHTML = '<button type="button" class="fab-hello-x" aria-label="Dismiss">×</button>' +
+          '<p><b>Hi, I’m Anish 👋</b> Ask me about my projects, or hop on a quick call with me.</p>' +
+          '<div class="fab-hello-actions"><button type="button" class="fab-hello-chat">Chat with me</button><button type="button" class="fab-hello-call">Call me</button></div>';
+        document.body.appendChild(hi);
+        const close = () => { hi.classList.add('is-leaving'); setTimeout(() => hi.remove(), 250); };
+        hi.querySelector('.fab-hello-x').addEventListener('click', close);
+        hi.querySelector('.fab-hello-chat').addEventListener('click', () => { close(); openChat(); });
+        hi.querySelector('.fab-hello-call').addEventListener('click', () => { close(); openChat(); setTimeout(() => window.AICall && window.AICall.start(), 350); });
+        setTimeout(() => { if (hi.isConnected) close(); }, 14000);
+      }, 4500);
+    }
+  }
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && layout.classList.contains('chat-open')) closeChat();
   });
@@ -573,12 +726,13 @@
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
       e.preventDefault();
-      form.requestSubmit();
+      if (!busy) form.requestSubmit();
     }
   });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (busy) { if (sendBtn.classList.contains('is-stop')) stopAnswer(); return; }
     const q = input.value;
     input.value = '';
     autosize();

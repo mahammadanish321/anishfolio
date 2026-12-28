@@ -569,16 +569,54 @@
     return node;
   }
 
+  // Cloudinary photos: ask for a size that fits the screen, in WebP/AVIF, compressed.
+  // (e.g. a 4 MB upload becomes ~80 KB on a phone). Other URLs are left as they are.
+  function fitImg(url, width) {
+    if (typeof url !== 'string' || !/^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(url)) return url;
+    if (/\/upload\/[^/]*(w_|q_|f_)/.test(url)) return url;   // already transformed
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(Math.min(width || 1200, 1600) * dpr / 100) * 100;
+    return url.replace('/image/upload/', '/image/upload/f_auto,q_auto,c_limit,w_' + w + '/');
+  }
+  window.fitImg = fitImg;
   function imageBox(src, className) {
     const box = el('div', className);
     if (src) {
       const img = document.createElement('img');
-      img.src = src;
+      img.src = fitImg(src, 900);
+      img.loading = 'lazy'; img.decoding = 'async';
       img.alt = '';
       img.loading = 'lazy';
       box.appendChild(img);
     }
     return box;
+  }
+
+  // YouTube / Vimeo / Loom links become a player; .mp4/.webm play directly.
+  function videoEmbed(url) {
+    url = String(url || '').trim();
+    if (!/^https:\/\//i.test(url)) return null;
+    let m, src = '';
+    if ((m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/))) src = 'https://www.youtube-nocookie.com/embed/' + m[1];
+    else if ((m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/))) src = 'https://player.vimeo.com/video/' + m[1];
+    else if ((m = url.match(/loom\.com\/(?:share|embed)\/([\w]+)/))) src = 'https://www.loom.com/embed/' + m[1];
+    if (src) {
+      const box = el('div', 'video-frame');
+      const f = document.createElement('iframe');
+      f.src = src; f.loading = 'lazy'; f.title = 'Video';
+      f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      box.appendChild(f);
+      return box;
+    }
+    if (/\.(mp4|webm|mov)(\?|#|$)/i.test(url) || /res\.cloudinary\.com\/[^/]+\/video\//.test(url)) {
+      const v = document.createElement('video');
+      v.src = url; v.controls = true; v.preload = 'metadata'; v.playsInline = true;
+      v.className = 'block-video-file';
+      return v;
+    }
+    return null;
   }
 
   // Text + image blocks (blog posts and custom sections), in reading order.
@@ -595,6 +633,24 @@
         const row = el('div', 'blog-post-gallery');
         (b.images || []).forEach((src) => row.appendChild(imageBox(src, 'blog-post-photo')));
         container.appendChild(row);
+      } else if (type === 'html') {
+        if (String(b.html || '').trim()) container.appendChild(htmlBlock(b.html, 'block-html'));
+      } else if (type === 'video') {
+        const v = videoEmbed(b.url);
+        if (v) {
+          const fig = el('figure', 'blog-post-figure block-video');
+          fig.appendChild(v);
+          if (b.caption) fig.appendChild(el('figcaption', null, b.caption));
+          container.appendChild(fig);
+        }
+      } else if (type === 'quote') {
+        if (b.text) container.appendChild(el('blockquote', 'block-quote', b.text));
+      } else if (type === 'link') {
+        if (/^https?:\/\//i.test(String(b.url || ''))) {
+          const a = el('a', 'block-link', b.label || b.url);
+          a.href = b.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          container.appendChild(a);
+        }
       } else if (type === 'image') {
         const fig = el('figure', 'blog-post-figure');
         fig.appendChild(imageBox(b.image, 'blog-post-photo'));
@@ -648,5 +704,5 @@
     return f;
   }
 
-  window.siteUtil = { el, imageBox, renderBlocks, safeHTML, htmlBlock };
+  window.siteUtil = { el, imageBox, renderBlocks, safeHTML, htmlBlock, fitImg };
 })();

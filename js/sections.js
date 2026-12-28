@@ -92,6 +92,28 @@ window.whenContent.then(function (SITE) {
     renderBlocks(cfg.body, body);
     body.querySelectorAll('.block-heading').forEach((h, i) => { h.id = section.id + '-h' + (i + 1); });
     section.appendChild(body);
+    // Entries: like projects inside the Projects section, each with its own content.
+    const items = (Array.isArray(cfg.items) ? cfg.items : []).filter((x) => x && (x.title || (x.body || []).length));
+    if (items.length) {
+      const list = el('div', 'custom-items');
+      items.forEach((it, i) => {
+        const art = el('article', 'custom-item');
+        art.id = section.id + '-item-' + (i + 1);
+        const head = el('header', 'custom-item-head');
+        head.appendChild(el('span', 'custom-item-num', String(i + 1).padStart(2, '0')));
+        const titles = el('div');
+        titles.appendChild(el('h3', 'custom-item-title', it.title || 'Untitled'));
+        if (it.subtitle) titles.appendChild(el('p', 'custom-item-sub', it.subtitle));
+        head.appendChild(titles);
+        art.appendChild(head);
+        if (it.image) art.appendChild(imageBox(it.image, 'custom-item-cover'));
+        const b = el('div', 'blog-post-body custom-item-body');
+        renderBlocks(it.body, b);
+        art.appendChild(b);
+        list.appendChild(art);
+      });
+      section.appendChild(list);
+    }
     return section;
   }
 
@@ -146,8 +168,11 @@ window.whenContent.then(function (SITE) {
       case 'vlog': return pick(SITE.vlogs, (x) => x.title, (i) => 'vlog-card-' + (i + 1));
       case 'blog': return pick(SITE.blogs, (x) => x.title, (i) => 'blog-card-' + (i + 1));
       case 'achievements': return pick(SITE.achievements, (x) => x.title, (i) => 'achievement-' + (i + 1));
-      case 'custom':
-        return Array.from(section.querySelectorAll('.block-heading')).map((h) => ({ label: h.textContent, href: '#' + h.id }));
+      case 'custom': {
+        const items = Array.from(section.querySelectorAll('.custom-item'));
+        if (items.length) return items.map((a) => ({ label: (a.querySelector('.custom-item-title') || {}).textContent, href: '#' + a.id }));
+        return Array.from(section.querySelectorAll('.custom-section-body > .block-heading')).map((h) => ({ label: h.textContent, href: '#' + h.id }));
+      }
       default: return [];
     }
   }

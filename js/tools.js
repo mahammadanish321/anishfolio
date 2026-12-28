@@ -40,6 +40,22 @@
     });
   });
 
+  // Which page this is (home, projects, project-merge…) for the stats.
+  function pageName() {
+    const m = location.pathname.match(/\/projects\/([a-z0-9-]+)\/?$/);
+    const p = m ? 'projects' : (location.pathname.split('/').pop() || 'index').replace('.html', '') || 'index';
+    const slug = m ? m[1] : new URLSearchParams(location.search).get('p');
+    return (p === 'index' ? 'home' : p) + (slug ? '-' + slug : '');
+  }
+  // Count each page once per visit (for "most viewed" in the admin dashboard).
+  if (window.API_BASE) {
+    const key = 'pageSeen:' + pageName();
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1');
+      fetch(window.API_BASE + '/api/analytics/page', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: pageName() }), keepalive: true }).catch(() => {});
+    }
+  }
+
   // Website view counter (increment once per session, otherwise read current total).
   const viewNum = document.getElementById('viewCountNum');
   if (viewNum && window.API_BASE) {
@@ -47,7 +63,7 @@
     const endpoint = counted ? '/api/analytics/views' : '/api/analytics/view';
     const method = counted ? 'GET' : 'POST';
 
-    fetch(window.API_BASE + endpoint, { method })
+    fetch(window.API_BASE + endpoint, method === 'POST' ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page: pageName() }) } : { method })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data || typeof data.totalViews !== 'number') return;

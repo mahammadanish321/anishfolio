@@ -29,7 +29,8 @@ window.whenContent.then(function (SITE) {
     const box = el('div', className);
     if (src) {
       const img = document.createElement('img');
-      img.src = src;
+      img.src = window.fitImg ? window.fitImg(src, 900) : src;
+      img.loading = 'lazy'; img.decoding = 'async';
       img.alt = '';
       img.loading = 'lazy';
       box.appendChild(img);

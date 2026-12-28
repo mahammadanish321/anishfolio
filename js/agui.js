@@ -16,7 +16,8 @@
     const resp = await fetch(window.API_BASE + '/api/chatbot/agent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify(input),
+      body: JSON.stringify(Object.assign({}, input, { signal: undefined })),
+      signal: input.signal,
     });
     if (!resp.ok || !resp.body) throw new Error('agent unavailable');
     const reader = resp.body.getReader();
@@ -116,6 +117,7 @@
       }
       if (hadContent) { markStatus('online'); return; }
     } catch (e) { /* fall through to local */ }
+    if (input.signal && input.signal.aborted) return;   // visitor pressed Stop
     yield* streamLocal(input);
   }
 
