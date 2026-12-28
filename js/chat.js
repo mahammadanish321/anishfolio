@@ -315,6 +315,12 @@
     const toolArgs = {};         // toolCallId -> { name, args }
 
     function dropTyping() { if (typing) { typing.remove(); typing = null; } }
+    // Human pacing: think ~1.3s, type word by word, pause before each card.
+    const calm = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, calm ? ms : 0));
+    const started = Date.now();
+    const thinkFirst = () => sleep(Math.max(0, 1300 - (Date.now() - started)));
+    let shown = '';   // text already typed into the bubble
 
     try {
       let visitor = null;
@@ -323,6 +329,7 @@
       for await (const ev of window.AGUI.run(input)) {
         switch (ev.type) {
           case 'TEXT_MESSAGE_START':
+            await thinkFirst();
             dropTyping();
             bubble = addMessage('', 'bot');
             replyWrap = bubble;
@@ -330,12 +337,25 @@
             text = '';
             break;
           case 'TEXT_MESSAGE_CONTENT':
-            if (!bubble) { dropTyping(); bubble = addMessage('', 'bot'); replyWrap = bubble; activeReply = bubble; }
+            if (!bubble) { await thinkFirst(); dropTyping(); bubble = addMessage('', 'bot'); replyWrap = bubble; activeReply = bubble; shown = ''; }
             text += ev.delta || '';
-            bubble.querySelector('.msg').textContent = text.replace(/\*\*/g, '');
-            scrollChat();
+            {
+              // type the new part a few words at a time
+              const target = text.replace(/\*\*/g, '');
+              const words = target.slice(shown.length).match(/\S+\s*|\s+/g) || [];
+              const msgEl = bubble.querySelector('.msg');
+              for (let w = 0; w < words.length; w += 2) {
+                shown += words.slice(w, w + 2).join('');
+                msgEl.textContent = shown;
+                scrollChat();
+                if (calm) await sleep(35);
+              }
+              shown = target;
+              msgEl.textContent = shown;
+            }
             break;
           case 'TEXT_MESSAGE_END':
+            shown = '';
             if (text) {
               history.push({ id: ev.messageId, role: 'assistant', content: text });
               logged.push(text);
@@ -356,6 +376,12 @@
             if (!call) break;
             let args = {};
             try { args = JSON.parse(call.args || '{}'); } catch (e) { /* ignore */ }
+            // a short pause with typing dots, then the card
+            if (calm) {
+              dropTyping();
+              typing = addTyping();
+              await sleep(text || replyWrap ? 1200 : Math.max(0, 1300 - (Date.now() - started)));
+            }
             dropTyping();
             const ui = window.AGUI.renderTool(call.name, args);
             logged.push('[Showed ' + call.name.replace('show_', '').replace('_', ' ') + (args.indexes ? ' #' + args.indexes.join(',') : '') + ' cards]');
@@ -390,9 +416,10 @@
     }
 
     dropTyping();
+    await sleep(600);
     addFollowUps(followUps);
     saveExchange(question, logged);
-    if (replyWrap) askAboutVisitor(replyWrap);
+    if (replyWrap) { await sleep(1200); askAboutVisitor(replyWrap); }
     busy = false;
     sendBtn.disabled = false;
     if (!mobile.matches) input.focus();
